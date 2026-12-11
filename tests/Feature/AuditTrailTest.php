@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Audit\AuthorNameLabelResolver;
 use App\Enums\PostStatus;
 use App\Models\Author;
 use App\Models\Comment;
@@ -12,6 +13,7 @@ use DH\Auditor\Exception\AccessDeniedException;
 use DH\Auditor\Model\Entry;
 use DH\AuditorLaravel\Testing\InteractsWithAudits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -54,6 +56,14 @@ class AuditTrailTest extends TestCase
         $this->assertAuditFieldChanged($post, 'coauthor_id', null, ['value' => $bob->id, 'label' => 'Bob Dupont']);
         $entries = $this->getAuditEntries($post, type: 'update');
         $this->assertEquals(['old' => null, 'new' => ['value' => $alice->id, 'label' => 'Alice Martin']], $entries[1]->getDiffs()['author_id'] ?? null);
+    }
+
+    public function test_no_author_name_is_read_without_author(): void
+    {
+        DB::enableQueryLog();
+
+        $this->assertNull(app(AuthorNameLabelResolver::class)(null));
+        $this->assertSame([], DB::getQueryLog());
     }
 
     public function test_the_colour_of_a_tag_is_recorded_with_its_name(): void
@@ -134,7 +144,7 @@ class AuditTrailTest extends TestCase
         $this->assertAuditCount(1, $tag, type: 'remove');
     }
 
-    public function test_a_removal_records_the_last_values(): void
+    public function test_a_removal_records_the_last_values_but_the_timestamps(): void
     {
         $tag = Tag::factory()->create(['name' => 'php']);
 
@@ -142,6 +152,8 @@ class AuditTrailTest extends TestCase
 
         $diffs = $this->getAuditEntries($tag, type: 'remove')[0]->getDiffs();
         $this->assertSame('php', $diffs['name']['old'] ?? null);
+        $this->assertArrayNotHasKey('created_at', $diffs);
+        $this->assertArrayNotHasKey('updated_at', $diffs);
     }
 
     public function test_the_history_of_an_author_holds_their_posts_and_the_comments_on_them(): void

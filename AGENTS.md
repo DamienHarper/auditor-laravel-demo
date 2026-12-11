@@ -20,8 +20,8 @@ vendor/bin/pint                          # code style (Laravel preset); CI runs 
 - Auditing relies on Eloquent model events: never seed or write with `WithoutModelEvents`, `saveQuietly()`, query
   builder updates/deletes or `ON DELETE` database actions on audited tables. Delete dependent models with Eloquent
   (see the `deleting` events of `Post`, `Author` and `Tag`).
-- Many-to-many changes are audited only through a custom pivot model (`->using(PostTag::class)`); `detach()` needs
-  the keys to go through it.
+- Many-to-many changes are audited only through a custom pivot model (`->using(PostTag::class)`), whose model events
+  `attach()`, `detach()` and `sync()` then fire.
 - One database transaction is one action of the audit trail: group the changes of one user action in
   `DB::transaction()`.
 - The audit tables are created after `php artisan migrate` (option `update_schema_on_migrate`), not by migrations.

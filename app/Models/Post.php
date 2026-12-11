@@ -69,7 +69,7 @@ class Post extends Model
 
     /**
      * The tags of the post. A many-to-many relation is audited (associate / dissociate entries) only through a
-     * custom pivot model: attach(), detach() and sync() then fire its model events.
+     * custom pivot model: attach(), detach() and sync() then save or delete pivot models, which fire model events.
      *
      * @return BelongsToMany<Tag, $this, PostTag>
      */
@@ -81,10 +81,10 @@ class Post extends Model
     protected static function booted(): void
     {
         // Delete the comments and untag the post through Eloquent rather than ON DELETE actions of the database,
-        // so that the audit trail records them. detach() needs the keys to go through the pivot model.
+        // so that the audit trail records them: detach() deletes each pivot model of the relation.
         static::deleting(function (Post $post): void {
             $post->comments->each->delete();
-            $post->tags()->detach($post->tags->modelKeys());
+            $post->tags()->detach();
         });
     }
 

@@ -70,7 +70,8 @@ return [
     | Globally ignored columns (never audited)
     |--------------------------------------------------------------------------
     */
-    // The demo ignores the timestamps of Eloquent: they change with every save.
+    // The timestamps of Eloquent are set after the model events that record the inserts and updates, but the
+    // last values of a deleted model (full_snapshot_on_remove) would hold them.
     'ignored_columns' => ['created_at', 'updated_at'],
 
     /*

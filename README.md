@@ -30,7 +30,8 @@ again to start over.
 - `Tag`: name, color (`#[DiffLabel]`)
 
 The models are marked `#[Auditable]` and found by the discovery of auditor-laravel (`app/Models`).
-`created_at` and `updated_at` are ignored by the global `ignored_columns` option of `config/auditor.php`.
+`created_at` and `updated_at` are ignored by the global `ignored_columns` option of `config/auditor.php` (Eloquent sets
+them after the events that record inserts and updates, but the last values of a deleted model would hold them).
 
 `User` is **not audited** (no `#[Auditable]` attribute).
 
