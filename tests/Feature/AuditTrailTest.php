@@ -118,6 +118,23 @@ class AuditTrailTest extends TestCase
         $this->assertDatabaseCount('post_tag', 0);
     }
 
+    public function test_a_deletion_and_its_cascade_are_one_action(): void
+    {
+        $post = Post::with('comments')->find(Post::factory()->hasComments(2)->create()->id);
+        Comment::factory()->for($post)->create();
+        $post->tags()->attach(Tag::factory()->create());
+
+        $post->delete();
+
+        $transactions = collect([Post::class, Comment::class])
+            ->flatMap(fn (string $model): array => $this->getAuditEntries($model))
+            ->filter(fn (Entry $entry): bool => in_array($entry->type, ['remove', 'dissociate'], true))
+            ->map(fn (Entry $entry): ?string => $entry->transactionId);
+        $this->assertCount(5, $transactions);
+        $this->assertCount(1, $transactions->unique());
+        $this->assertDatabaseCount('comments', 0);
+    }
+
     public function test_deleting_an_author_unlinks_their_posts_through_eloquent(): void
     {
         $author = Author::factory()->create(['name' => 'Alice Martin']);
@@ -176,6 +193,12 @@ class AuditTrailTest extends TestCase
             $entities($post->auditHistory()->fetch(20)->entries),
         );
         $this->assertNotContains(Comment::class.'#'.$other->id, $entities($post->auditHistory()->fetch(20)->entries));
+    }
+
+    public function test_the_technical_details_are_shown_to_administrators_only(): void
+    {
+        $this->assertTrue(User::factory()->admin()->create()->can('view-audit-details'));
+        $this->assertFalse(User::factory()->create()->can('view-audit-details'));
     }
 
     public function test_the_audits_are_readable_by_signed_in_users_only(): void

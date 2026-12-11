@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Audit\AuthorNameLabelResolver;
 use App\Enums\PostStatus;
+use App\Models\Concerns\DeletesInTransaction;
 use Database\Factories\PostFactory;
 use DH\Auditor\Attribute\Auditable;
 use DH\Auditor\Attribute\AuditRoot;
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
-    use HasAuditHistory, HasFactory;
+    use DeletesInTransaction, HasAuditHistory, HasFactory;
 
     /**
      * @var array<string, mixed>
@@ -83,7 +84,7 @@ class Post extends Model
         // Delete the comments and untag the post through Eloquent rather than ON DELETE actions of the database,
         // so that the audit trail records them: detach() deletes each pivot model of the relation.
         static::deleting(function (Post $post): void {
-            $post->comments->each->delete();
+            $post->comments()->get()->each->delete();
             $post->tags()->detach();
         });
     }

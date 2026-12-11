@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Audit\AuthorNameLabelResolver;
+use App\Models\Concerns\DeletesInTransaction;
 use Database\Factories\AuthorFactory;
 use DH\Auditor\Attribute\Auditable;
 use DH\AuditorLaravel\Concerns\HasAuditHistory;
@@ -19,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Author extends Model
 {
     /** @use HasFactory<AuthorFactory> */
-    use HasAuditHistory, HasFactory;
+    use DeletesInTransaction, HasAuditHistory, HasFactory;
 
     /**
      * @return HasMany<Post, $this>
@@ -42,8 +44,10 @@ class Author extends Model
         // Unlink the posts through Eloquent rather than an ON DELETE action of the database: each post records the
         // change of its author in the audit trail.
         static::deleting(function (Author $author): void {
-            $author->posts->each->update(['author_id' => null]);
-            $author->coauthoredPosts->each->update(['coauthor_id' => null]);
+            // the unlinked posts record the key of the author with its name, read when the transaction commits
+            app(AuthorNameLabelResolver::class)->remember($author);
+            $author->posts()->get()->each->update(['author_id' => null]);
+            $author->coauthoredPosts()->get()->each->update(['coauthor_id' => null]);
         });
     }
 }

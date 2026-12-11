@@ -14,12 +14,14 @@ use DH\Auditor\Blame\BlameContext;
 use DH\Auditor\Blame\BlameContextStack;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Loads the demo data in 16 lots. Each lot runs in its own database transaction, so it gets its own transaction id
- * (one action) in the audit trail. Run by "php artisan migrate:fresh --seed": the changes are blamed on the command
- * line ("via console · db:seed").
+ * (one action) in the audit trail. The changes are blamed on the Artisan command that runs it, with the "console"
+ * blame context: "migrate:fresh" for "php artisan migrate:fresh --seed" (db:seed then runs inside it), "db:seed" alone.
  *
  * Model events must stay on (no WithoutModelEvents): the Eloquent provider audits the models through them.
  */
@@ -73,7 +75,9 @@ class DatabaseSeeder extends Seeder
     {
         // LOT 0: 15 tags created while auditing is disabled (no entry), then what "php artisan audit:snapshot"
         // records: one entry per existing tag, holding the value of each audited field, shown as a snapshot.
-        $this->auditor->getConfiguration()->disable();
+        $configuration = $this->auditor->getConfiguration();
+        $enabled = $configuration->enabled;
+        $configuration->disable();
         try {
             DB::transaction(function (): void {
                 foreach (self::TAGS as $name => $color) {
@@ -81,9 +85,13 @@ class DatabaseSeeder extends Seeder
                 }
             });
         } finally {
-            $this->auditor->getConfiguration()->enable();
+            if ($enabled) {
+                $configuration->enable();
+            }
         }
-        $this->command?->callSilently('audit:snapshot', ['models' => [Tag::class]]);
+        if ($enabled && Artisan::call('audit:snapshot', ['models' => [Tag::class]]) !== 0) {
+            throw new RuntimeException('audit:snapshot failed: '.Artisan::output());
+        }
         $tags = Tag::query()->orderBy('id')->get();
 
         // LOT 1: 3 users (not audited) and 15 authors: 15 inserts.

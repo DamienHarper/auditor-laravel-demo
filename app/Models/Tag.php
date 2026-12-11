@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Audit\TagColorLabelResolver;
+use App\Models\Concerns\DeletesInTransaction;
 use Database\Factories\TagFactory;
 use DH\Auditor\Attribute\Auditable;
 use DH\Auditor\Attribute\DiffLabel;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Tag extends Model
 {
     /** @use HasFactory<TagFactory> */
-    use HasFactory;
+    use DeletesInTransaction, HasFactory;
 
     /**
      * @return BelongsToMany<Post, $this, PostTag>
@@ -35,7 +36,7 @@ class Tag extends Model
     {
         // Untag the posts through the pivot model, so that each post records it in the audit trail.
         static::deleting(function (Tag $tag): void {
-            $tag->posts->each(fn (Post $post) => $post->tags()->detach($tag->getKey()));
+            $tag->posts()->get()->each(fn (Post $post) => $post->tags()->detach($tag->getKey()));
         });
     }
 }

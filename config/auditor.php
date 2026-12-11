@@ -27,7 +27,7 @@ return [
     | Database connection used for listening (auditing)
     |--------------------------------------------------------------------------
     */
-    'connection' => env('DB_CONNECTION', 'mysql'),
+    'connection' => env('DB_CONNECTION', 'sqlite'),
 
     /*
     |--------------------------------------------------------------------------
