@@ -39,6 +39,22 @@ class SignInTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_signing_in_clears_the_failed_attempts(): void
+    {
+        $user = User::factory()->create(['email' => 'reader@example.com']);
+        $attempt = fn (string $password) => $this->post(route('login.store'), ['email' => 'reader@example.com', 'password' => $password]);
+
+        foreach (range(1, 4) as $failure) {
+            $attempt('wrong');
+        }
+        $attempt('password');
+        $this->post(route('logout'));
+        $attempt('wrong');
+        $attempt('password')->assertSessionHasNoErrors();
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_a_signed_in_user_is_sent_away_from_the_login_page(): void
     {
         $this->actingAs(User::factory()->create())->get(route('login'))->assertRedirect();

@@ -47,6 +47,6 @@ class PostRequest extends FormRequest
      */
     public function tagIds(): array
     {
-        return array_map(intval(...), array_values($this->validated('tags', [])));
+        return array_map(intval(...), $this->validated('tags', []));
     }
 }

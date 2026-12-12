@@ -50,12 +50,14 @@ class BrowsingTest extends TestCase
     {
         $post = Post::factory()->create(['title' => 'Guest view']);
 
-        $this->get(route('posts.show', $post))
+        $response = $this->get(route('posts.show', $post))
             ->assertOk()
             ->assertSee('Guest view')
-            ->assertSee('Sign in</a> to see who changed what.', false)
             ->assertDontSee('data-dh-auditor-history', false)
+            ->assertDontSee('set at creation')
             ->assertDontSee('Audit Viewer');
+        // one invitation for the history, one for the last changes
+        $this->assertSame(2, substr_count((string) $response->getContent(), 'Sign in</a> to see who changed what.'));
     }
 
     public function test_a_signed_in_user_reads_the_history_of_a_post_and_of_its_comments(): void

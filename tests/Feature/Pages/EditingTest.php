@@ -67,9 +67,10 @@ class EditingTest extends TestCase
         $this->assertNull($entries[1]->username);
     }
 
-    public function test_a_post_with_an_invalid_co_author_is_refused(): void
+    public function test_an_invalid_post_is_refused(): void
     {
         $author = Author::factory()->create();
+        $tag = Tag::factory()->create();
 
         $this->from(route('posts.create'))->post(route('posts.store'), [
             'title' => 'Two hats',
@@ -77,8 +78,8 @@ class EditingTest extends TestCase
             'status' => 'pending',
             'author_id' => $author->id,
             'coauthor_id' => $author->id,
-            'tags' => [999],
-        ])->assertRedirect(route('posts.create'))->assertSessionHasErrors(['status', 'coauthor_id', 'tags.0']);
+            'tags' => [$tag->id, $tag->id, 999],
+        ])->assertRedirect(route('posts.create'))->assertSessionHasErrors(['status', 'coauthor_id', 'tags.0', 'tags.2']);
 
         $this->assertDatabaseMissing('posts', ['title' => 'Two hats']);
     }
