@@ -3,6 +3,7 @@
 namespace Tests\Feature\Pages;
 
 use App\Models\Author;
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
@@ -29,21 +30,24 @@ class AuditHistoryTest extends TestCase
         DB::transaction(function () use ($author): void {
             $post = Post::factory()->for($author)->create(['title' => 'Together']);
             $post->tags()->attach(Tag::factory()->create(['name' => 'together']));
+            Comment::factory()->for($post)->create();
         });
 
         $response = $this->actingAs(User::factory()->create())->get(route('history'))->assertOk();
 
         $this->assertSame(2, $this->actionCount($response));
-        $this->assertSame([['App\Models\Post', 'App\Models\Tag'], ['App\Models\Author']], $this->actionEntities($response));
+        $this->assertSame([['App\Models\Comment', 'App\Models\Post', 'App\Models\Tag'], ['App\Models\Author']], $this->actionEntities($response));
         $this->assertPageReads($response, 'Audit History', 'drafted the post “Together”', 'created author “Alice Martin”');
     }
 
     public function test_the_actions_are_read_by_pages_of_25(): void
     {
+        Author::factory()->create();
         $tags = Tag::factory()->count(26)->create();
         $this->actingAs(User::factory()->create());
 
-        $first = $this->get(route('history'))->assertOk()->assertDontSee('← Newest');
+        // the filter is kept from page to page
+        $first = $this->get(route('history', ['model' => 'Tag']))->assertOk()->assertDontSee('← Newest');
         $this->assertSame(25, $this->actionCount($first));
         $this->assertPageReads($first, 'created tag “'.$tags->last()->name.'”');
         preg_match('/href="([^"]*after=[^"]*)" class="[^"]*" rel="next"/', (string) $first->getContent(), $older);

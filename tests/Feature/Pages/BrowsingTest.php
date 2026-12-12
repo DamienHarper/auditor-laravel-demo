@@ -55,6 +55,7 @@ class BrowsingTest extends TestCase
             ->assertSee('Guest view')
             ->assertDontSee('data-dh-auditor-history', false)
             ->assertDontSee('set at creation')
+            ->assertDontSee('Audit History')
             ->assertDontSee('Audit Viewer');
         // one invitation for the history, one for the last changes
         $this->assertSame(2, substr_count((string) $response->getContent(), 'Sign in</a> to see who changed what.'));
@@ -70,6 +71,7 @@ class BrowsingTest extends TestCase
             ->get(route('posts.show', $post))
             ->assertOk()
             ->assertSee('data-dh-auditor-history', false)
+            ->assertSee('Audit History')
             ->assertSee('Audit Viewer')
             ->assertDontSee('to see who changed what.');
         // newest first, with the phrases of lang/vendor/auditor/en/history.php
