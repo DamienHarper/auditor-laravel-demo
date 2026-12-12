@@ -199,13 +199,13 @@ return [
     */
     // The models are found by the discovery below (#[Auditable] under app/Models); listing them here adds options.
     // The demo only restricts who can read their audits: the post and author pages are public, their history
-    // (<x-auditor::history>, last changes) is shown to signed-in users only, as the viewer and /history are.
-    // "view-audits" is a gate of AppServiceProvider.
+    // (<x-auditor::history>, last changes) is shown to signed-in users only, as the viewer is.
+    // "viewAudit" is a gate of AppServiceProvider, which also opens the viewer.
     'entities' => [
-        Author::class => ['roles' => ['view' => ['view-audits']]],
-        Post::class => ['roles' => ['view' => ['view-audits']]],
-        Comment::class => ['roles' => ['view' => ['view-audits']]],
-        Tag::class => ['roles' => ['view' => ['view-audits']]],
+        Author::class => ['roles' => ['view' => ['viewAudit']]],
+        Post::class => ['roles' => ['view' => ['viewAudit']]],
+        Comment::class => ['roles' => ['view' => ['viewAudit']]],
+        Tag::class => ['roles' => ['view' => ['viewAudit']]],
     ],
 
     /*
@@ -345,8 +345,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'viewer' => [
-        'enabled' => env('AUDITOR_VIEWER_ENABLED', false),
-        'page_size' => 50,
+        'enabled' => env('AUDITOR_VIEWER_ENABLED', true),
+        'page_size' => 25,
         'middleware' => ['web', 'auth'],
         'prefix' => 'audit',
         'activity_graph' => [

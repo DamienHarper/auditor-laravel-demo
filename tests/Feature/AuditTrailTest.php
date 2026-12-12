@@ -197,8 +197,8 @@ class AuditTrailTest extends TestCase
 
     public function test_the_technical_details_are_shown_to_administrators_only(): void
     {
-        $this->assertTrue(User::factory()->admin()->create()->can('view-audit-details'));
-        $this->assertFalse(User::factory()->create()->can('view-audit-details'));
+        $this->assertTrue(User::factory()->admin()->create()->can('viewAuditDetails'));
+        $this->assertFalse(User::factory()->create()->can('viewAuditDetails'));
     }
 
     public function test_the_audits_are_readable_by_signed_in_users_only(): void
