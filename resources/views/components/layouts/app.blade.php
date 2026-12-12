@@ -23,6 +23,9 @@
                 <a href="{{ route('posts.index') }}" class="nav-link">Posts</a>
                 <a href="{{ route('authors.index') }}" class="nav-link">Authors</a>
                 <a href="{{ route('tags.index') }}" class="nav-link">Tags</a>
+                @auth
+                    <a href="{{ route('history') }}" class="nav-link audit">Audit History</a>
+                @endauth
                 {{-- the viewer routes only exist while the viewer is enabled (AUDITOR_VIEWER_ENABLED) --}}
                 @if (auth()->check() && Route::has('auditor.index'))
                     <a href="{{ route('auditor.index') }}" class="nav-link audit" target="_blank">Audit Viewer</a>

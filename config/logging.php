@@ -65,6 +65,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Access log of the audit viewer and of its export (viewer.access_log in config/auditor.php)
+        'auditor' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/auditor.log'),
+            'level' => 'info',
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditHistoryController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\CommentController;
@@ -17,6 +18,9 @@ Route::resource('authors', AuthorController::class);
 Route::resource('tags', TagController::class)->except('show');
 Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store');
 Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+// The journal of the whole blog, read like the viewer: signed-in users only
+Route::get('history', AuditHistoryController::class)->middleware(['auth', 'can:viewAudit'])->name('history');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('login', [LoginController::class, 'create'])->name('login');

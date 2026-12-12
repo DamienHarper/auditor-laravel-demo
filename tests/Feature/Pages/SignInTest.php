@@ -4,6 +4,9 @@ namespace Tests\Feature\Pages;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Mockery;
+use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 /**
@@ -71,5 +74,18 @@ class SignInTest extends TestCase
             ->get(route('auditor.index'))
             ->assertOk()
             ->assertSee('What is audited');
+    }
+
+    public function test_reading_the_audit_viewer_is_logged_to_the_auditor_channel(): void
+    {
+        $logger = Mockery::mock(LoggerInterface::class);
+        $logger->shouldReceive('info')->once()->with('Audit viewer request: auditor.index', Mockery::on(
+            fn (array $context): bool => 'reader@example.com' === ($context['user'] ?? null) && 200 === ($context['status'] ?? null),
+        ));
+        Log::shouldReceive('channel')->once()->with('auditor')->andReturn($logger);
+
+        $this->actingAs(User::factory()->create(['email' => 'reader@example.com']))
+            ->get(route('auditor.index'))
+            ->assertOk();
     }
 }

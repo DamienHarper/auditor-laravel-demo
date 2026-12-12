@@ -199,7 +199,7 @@ return [
     */
     // The models are found by the discovery below (#[Auditable] under app/Models); listing them here adds options.
     // The demo only restricts who can read their audits: the post and author pages are public, their history
-    // (<x-auditor::history>, last changes) is shown to signed-in users only, as the viewer is.
+    // (<x-auditor::history>, last changes) is shown to signed-in users only, as the viewer and /history are.
     // "viewAudit" is a gate of AppServiceProvider, which also opens the viewer.
     'entities' => [
         Author::class => ['roles' => ['view' => ['viewAudit']]],
@@ -359,9 +359,11 @@ return [
                 'ttl' => 300,
             ],
         ],
+        // the demo logs who read or exported the audit trail to storage/logs/auditor-*.log ("auditor" channel of
+        // config/logging.php)
         'access_log' => [
-            'enabled' => env('AUDITOR_VIEWER_ACCESS_LOG', false),
-            'channel' => env('AUDITOR_VIEWER_ACCESS_LOG_CHANNEL'),
+            'enabled' => env('AUDITOR_VIEWER_ACCESS_LOG', true),
+            'channel' => env('AUDITOR_VIEWER_ACCESS_LOG_CHANNEL', 'auditor'),
         ],
     ],
 
