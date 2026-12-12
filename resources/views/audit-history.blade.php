@@ -13,8 +13,8 @@
         <form method="GET" action="{{ route('history') }}" class="flex flex-wrap gap-3">
             <select name="model" class="form-select w-auto" aria-label="Model">
                 <option value="">All models</option>
-                @foreach ($models as $name)
-                    <option value="{{ $name }}" @selected($model === $name)>{{ $name }}</option>
+                @foreach ($models as $key => $name)
+                    <option value="{{ $key }}" @selected($model === $key)>{{ $name }}</option>
                 @endforeach
             </select>
             <button type="submit" class="btn btn-primary btn-sm">Filter</button>
@@ -27,7 +27,7 @@
             <div class="flex items-center gap-2">
                 <span class="text-muted text-xs">Export</span>
                 @foreach (['csv' => 'CSV', 'ndjson' => 'NDJSON'] as $format => $label)
-                    <a href="{{ route('auditor.export', array_filter(['entity' => $exportEntity, 'format' => $format])) }}" class="btn btn-ghost btn-xs">{{ $label }}</a>
+                    <a href="{{ route('auditor.export', array_filter(['entity' => $model, 'format' => $format])) }}" class="btn btn-ghost btn-xs">{{ $label }}</a>
                 @endforeach
             </div>
         @endif
@@ -36,7 +36,9 @@
     @if ($rows === [])
         <div class="card empty-state">
             <p>No audit entries found.</p>
-            <p class="text-muted text-xs mt-2">Run <span class="code-inline">php artisan migrate:fresh --seed</span> to load the demo data.</p>
+            @if ($isFirstPage && ! $model)
+                <p class="text-muted text-xs mt-2">Run <span class="code-inline">php artisan migrate:fresh --seed</span> to load the demo data.</p>
+            @endif
         </div>
     @else
         {{-- data-dh-auditor-history: the scope of the reset of the viewer stylesheet --}}
@@ -47,18 +49,18 @@
                 @endforeach
             </ol>
         </section>
+    @endif
 
-        @if (! $isFirstPage || $olderCursor)
-            <div class="pager">
-                @if (! $isFirstPage)
-                    <a href="{{ route('history', array_filter(['model' => $model])) }}" class="btn btn-secondary btn-sm">← Newest</a>
-                @else
-                    <span></span>
-                @endif
-                @if ($olderCursor)
-                    <a href="{{ route('history', array_filter(['model' => $model, 'after' => $olderCursor])) }}" class="btn btn-secondary btn-sm" rel="next">Older →</a>
-                @endif
-            </div>
-        @endif
+    @if (! $isFirstPage || $olderCursor)
+        <div class="pager">
+            @if (! $isFirstPage)
+                <a href="{{ route('history', array_filter(['model' => $model])) }}" class="btn btn-secondary btn-sm">← Newest</a>
+            @else
+                <span></span>
+            @endif
+            @if ($olderCursor)
+                <a href="{{ route('history', array_filter(['model' => $model, 'after' => $olderCursor])) }}" class="btn btn-secondary btn-sm" rel="next">Older →</a>
+            @endif
+        </div>
     @endif
 </x-layouts.app>

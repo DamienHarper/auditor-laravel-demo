@@ -4,9 +4,6 @@ namespace Tests\Feature\Pages;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
-use Mockery;
-use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 /**
@@ -76,16 +73,21 @@ class SignInTest extends TestCase
             ->assertSee('What is audited');
     }
 
-    public function test_reading_the_audit_viewer_is_logged_to_the_auditor_channel(): void
+    public function test_reading_the_audit_trail_is_logged_to_the_auditor_channel(): void
     {
-        $logger = Mockery::mock(LoggerInterface::class);
-        $logger->shouldReceive('info')->once()->with('Audit viewer request: auditor.index', Mockery::on(
-            fn (array $context): bool => 'reader@example.com' === ($context['user'] ?? null) && 200 === ($context['status'] ?? null),
-        ));
-        Log::shouldReceive('channel')->once()->with('auditor')->andReturn($logger);
+        $this->actingAs(User::factory()->create(['email' => 'reader@example.com']));
 
-        $this->actingAs(User::factory()->create(['email' => 'reader@example.com']))
-            ->get(route('auditor.index'))
-            ->assertOk();
+        $this->get(route('auditor.index'))->assertOk();
+        $this->get(route('history', ['model' => 'App-Models-Tag']))->assertOk();
+        $this->get(route('auditor.export', ['format' => 'csv']))->assertOk()->streamedContent();
+
+        $this->assertSame(
+            [
+                ['Audit viewer request: auditor.index', 'reader@example.com', 200],
+                ['Audit viewer request: history', 'reader@example.com', 200],
+                ['Audit viewer request: auditor.export', 'reader@example.com', 200],
+            ],
+            array_map(fn ($record): array => [$record->message, $record->context['user'] ?? null, $record->context['status'] ?? null], $this->accessLog()),
+        );
     }
 }

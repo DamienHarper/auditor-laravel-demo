@@ -65,7 +65,7 @@ model event and would leave the audit trail incomplete.
 | **One action per transaction**: the forms and the seeder lots run in `DB::transaction()`, deletions cascade with Eloquent in the same transaction | A post saved with its tags, a post deleted with its comments: one line each |
 | **Custom journal**: the audit tables merged into a `RootQuery` (`fetchTransactions()`), `HistoryGrouper::byTransaction()` and the `HistoryRows` of the viewer | `/history`: one line per transaction across the four audit tables, filtered by model, with export links |
 | **Read access**: `roles.view` (gate `viewAudit`) on every model in `config/auditor.php`, `ViewerHelpers::isViewable()` in the views; gate `viewAuditDetails` for the technical details | The post and author pages are public; their history and last changes are shown to signed-in users only, the details to the admin |
-| **Access log**: `viewer.access_log`, channel `auditor` of `config/logging.php` | Who read or exported the audit trail, in `storage/logs/auditor-*.log` |
+| **Access log**: `viewer.access_log`, channel `auditor` of `config/logging.php`, also on `/history` (`LogViewerAccess`) | Who read or exported the audit trail, in `storage/logs/auditor-*.log` |
 | **Testing**: the `InteractsWithAudits` trait (`assertAuditCount()`, `assertAuditFieldChanged()`, `getAuditEntries()`) with `RefreshDatabase` | `tests/Feature` |
 
 ## URLs

@@ -21,9 +21,10 @@ class AuditHistoryController extends Controller
 
     public function __invoke(Request $request, Reader $reader, HistoryRows $historyRows): View
     {
-        // the models whose audits the user may read, by short name ("Post")
-        $models = collect($reader->getReadableEntities())->keyBy(fn (string $class): string => class_basename($class));
-        $model = $request->string('model')->toString();
+        // the models whose audits the user may read, keyed as in the URLs of the viewer ("App-Models-Post")
+        $models = collect($reader->getReadableEntities())->keyBy(fn (string $class): string => str_replace('\\', '-', $class));
+        // getString(): a parameter that is not a string is a bad request (400)
+        $model = $request->query->getString('model');
         $selected = $models->has($model) ? [$models->get($model)] : $models->values()->all();
 
         // the audit tables merged into one history, read by whole transactions with an opaque cursor (keyset
@@ -32,7 +33,7 @@ class AuditHistoryController extends Controller
             'entity' => $class,
             'query' => $reader->createQuery($class, ['page' => null, 'page_size' => null]),
         ], $selected));
-        $after = $request->string('after')->toString();
+        $after = $request->query->getString('after');
         try {
             $page = $query->fetchTransactions(self::PAGE_SIZE, $after === '' ? null : $after);
         } catch (InvalidArgumentException) {
@@ -41,9 +42,8 @@ class AuditHistoryController extends Controller
 
         return view('audit-history', [
             'rows' => $historyRows->build(HistoryGrouper::byTransaction($page->entries)),
-            'models' => $models->keys()->all(),
+            'models' => $models->map(fn (string $class): string => class_basename($class))->all(),
             'model' => $models->has($model) ? $model : null,
-            'exportEntity' => $models->has($model) ? str_replace('\\', '-', $models->get($model)) : null,
             'olderCursor' => $page->hasMore ? $page->lastCursor : null,
             'isFirstPage' => $after === '',
             'details' => Gate::allows('viewAuditDetails'),
