@@ -82,6 +82,13 @@ class EditingTest extends TestCase
         ])->assertRedirect(route('posts.create'))->assertSessionHasErrors(['status', 'coauthor_id', 'tags.0', 'tags.2']);
 
         $this->assertDatabaseMissing('posts', ['title' => 'Two hats']);
+
+        // tags that are not a list are refused, and the form shows them again
+        $this->followingRedirects()
+            ->from(route('posts.create'))
+            ->post(route('posts.store'), ['title' => 'Not a list', 'body' => 'Body.', 'status' => 'draft', 'tags' => 'php'])
+            ->assertOk()
+            ->assertSee('The tags field must be an array.');
     }
 
     public function test_deleting_a_post_deletes_its_comments(): void

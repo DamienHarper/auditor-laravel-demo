@@ -89,6 +89,18 @@ class BrowsingTest extends TestCase
         );
     }
 
+    public function test_the_last_changes_tell_a_cleared_field(): void
+    {
+        $author = Author::factory()->create();
+        $post = Post::factory()->for($author)->create();
+        $author->delete();
+
+        $this->assertPageReads(
+            $this->actingAs(User::factory()->create())->get(route('posts.show', $post))->assertOk(),
+            'Author cleared by System',
+        );
+    }
+
     public function test_the_technical_details_of_the_actions_are_for_administrators_only(): void
     {
         $post = Post::factory()->create();

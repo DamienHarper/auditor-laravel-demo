@@ -199,7 +199,7 @@ return [
     */
     // The models are found by the discovery below (#[Auditable] under app/Models); listing them here adds options.
     // The demo only restricts who can read their audits: the post and author pages are public, their history
-    // (<x-auditor::history>, last changes) is shown to signed-in users only, as the viewer and /history are.
+    // (<x-auditor::history>, last changes) is shown to signed-in users only, as the viewer is.
     // "viewAudit" is a gate of AppServiceProvider, which also opens the viewer.
     'entities' => [
         Author::class => ['roles' => ['view' => ['viewAudit']]],

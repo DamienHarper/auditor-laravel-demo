@@ -37,7 +37,7 @@
 @endforeach
 <div>
     <label for="tags" class="form-label">Tags</label>
-    @php($selected = array_map(strval(...), old('tags', $post->exists ? $post->tags->modelKeys() : [])))
+    @php($selected = array_map(strval(...), array_filter((array) old('tags', $post->exists ? $post->tags->modelKeys() : []), is_scalar(...))))
     <select id="tags" name="tags[]" multiple size="5" class="form-select">
         @foreach ($tags as $tag)
             <option value="{{ $tag->id }}" @selected(in_array((string) $tag->id, $selected, true))>{{ $tag->name }}</option>
