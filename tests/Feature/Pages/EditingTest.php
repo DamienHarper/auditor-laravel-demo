@@ -67,6 +67,33 @@ class EditingTest extends TestCase
         $this->assertNull($entries[1]->username);
     }
 
+    public function test_a_post_saved_from_the_browser_with_its_text_untouched_records_no_change(): void
+    {
+        $post = Post::factory()->create(['body' => "First paragraph.\n\nSecond paragraph.", 'excerpt' => null]);
+
+        // a <textarea> submits its line breaks as "\r\n", and an empty field as an empty string
+        $this->put(route('posts.update', $post), [
+            'title' => $post->title,
+            'excerpt' => '',
+            'body' => "First paragraph.\r\n\r\nSecond paragraph.",
+            'status' => $post->status->value,
+        ])->assertRedirect(route('posts.show', $post));
+
+        $this->assertSame("First paragraph.\n\nSecond paragraph.", $post->refresh()->body);
+        $this->assertNull($post->excerpt);
+        $this->assertAuditCount(0, $post, type: 'update');
+    }
+
+    public function test_the_line_breaks_of_a_new_comment_are_stored_as_line_feeds(): void
+    {
+        $post = Post::factory()->create();
+
+        $this->post(route('posts.comments.store', $post), ['author_name' => 'Jane', 'body' => "Nice.\r\nVery nice.\rThanks."])
+            ->assertRedirect(route('posts.show', $post));
+
+        $this->assertSame("Nice.\nVery nice.\nThanks.", $post->comments()->sole()->body);
+    }
+
     public function test_an_invalid_post_is_refused(): void
     {
         $author = Author::factory()->create();
