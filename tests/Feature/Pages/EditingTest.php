@@ -143,6 +143,9 @@ class EditingTest extends TestCase
 
         $this->post(route('tags.store'), ['name' => 'testing', 'color' => 'blue'])
             ->assertSessionHasErrors(['name', 'color']);
+        // a colour is stored as #rrggbb, the keys of TagColorLabelResolver
+        $this->post(route('tags.store'), ['name' => 'short', 'color' => '#abc'])
+            ->assertSessionHasErrors('color');
 
         $this->delete(route('tags.destroy', $tag))->assertRedirect(route('tags.index'));
         $this->assertModelMissing($tag);

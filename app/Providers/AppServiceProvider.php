@@ -25,8 +25,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Who may open the audit viewer (/audit) and read the audits of the models (their "view" role in
-        // config/auditor.php): any signed-in user, as ROLE_USER in auditor-bundle-demo. Guests are refused, since
-        // the closure requires a user.
+        // config/auditor.php): any signed-in user, as ROLE_USER in auditor-bundle-demo. Guests never get there: the
+        // viewer routes require a user (auth middleware), and so does the role checker of auditor-laravel.
         Gate::define('viewAudit', fn (User $user): bool => true);
 
         // The technical details of the audit entries (transaction, blame, raw diffs): administrators only.
