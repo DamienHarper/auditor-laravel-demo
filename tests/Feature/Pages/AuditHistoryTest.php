@@ -9,6 +9,7 @@ use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -22,6 +23,16 @@ class AuditHistoryTest extends TestCase
     public function test_a_guest_is_sent_to_the_login_page(): void
     {
         $this->get(route('history'))->assertRedirect(route('login'));
+    }
+
+    public function test_a_user_refused_by_the_view_audit_gate_gets_neither_the_journal_nor_its_link(): void
+    {
+        // the gate decides who reads the audit trail: narrowed here to nobody
+        Gate::define('viewAudit', fn (User $user): bool => false);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('history'))->assertForbidden();
+        $this->get(route('home'))->assertOk()->assertDontSee('Audit History')->assertDontSee('Audit Viewer');
     }
 
     public function test_an_action_on_several_models_is_one_line(): void
