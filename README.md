@@ -21,9 +21,9 @@ Sign in with one of the demo users (password: `password`) to read the audit trai
 
 | User | Email | Sees |
 |------|-------|------|
-| Admin | `admin@blog.com` | histories, last changes and the audit viewer, with the technical details of the actions |
-| Editor | `editor@blog.com` | histories, last changes and the audit viewer |
-| Viewer | `viewer@blog.com` | histories, last changes and the audit viewer |
+| Admin | `admin@blog.com` | histories, last changes, `/history` and the viewer, with the technical details of the actions |
+| Editor | `editor@blog.com` | histories, last changes, `/history` and the viewer |
+| Viewer | `viewer@blog.com` | histories, last changes, `/history` and the viewer |
 
 The blog itself is open to guests, whose changes are recorded without a user.
 
@@ -49,23 +49,43 @@ Deleting a post deletes its comments and untags it, deleting an author unlinks t
 posts: the models do it with Eloquent (`deleting` events), not with `ON DELETE` actions of the database, which fire no
 model event and would leave the audit trail incomplete.
 
-## Pages
+## What the demo shows
 
-| URL | What it shows |
-|-----|---------------|
-| `/` | The published posts |
-| `/posts`, `/authors`, `/tags` | Lists and forms: every submission is one action of the audit trail, blamed on the signed-in user |
-| `/posts/{id}` | A post, its comments, its history (`<x-auditor::history>`, comments included through their `post` root) and the last change of its main fields (`lastChanges()`) |
-| `/authors/{id}` | An author, their posts, and the history of both (through the `author` and `post.author` roots) |
-| `/audit` | The audit viewer of auditor-laravel |
+| Feature | Where |
+|---|---|
+| **Audit roots**: `#[AuditRoot('author')]` on `Post`, `#[AuditRoot('post')]` and `#[AuditRoot('post.author')]` on `Comment` | The history of a post includes its comments; the history of an author includes their posts and the comments on them |
+| **`<x-auditor::history>`**: the history of a model in the pages of the application, told as phrases (wrapped in `<x-audit-history>`) | `/posts/{id}`, `/authors/{id}` |
+| **Last change of a field**: `ViewerHelpers::lastChanges()`, `fieldLabel()` (wrapped in `<x-last-changes>`) | "Last changes" card of `/posts/{id}` and `/authors/{id}` |
+| **Phrases and labels**: `lang/vendor/auditor/en/history.php`, `lang/vendor/auditor/en/fields.php` | "moved “…” from Published to Archived", "assigned Maria Santos as author", "Summary" for `excerpt` |
+| **Enum values**: `Post::$status` is cast to a `PostStatus` enum implementing `TranslatableInterface` | Its label in the phrases ("Draft → Published") |
+| **`#[DiffLabel]`**: `TagColorLabelResolver` on `Tag::$color`, `AuthorNameLabelResolver` on `Post::$author_id` and `$coauthor_id` | "changed Colour: Violet → Purple" instead of hex codes, author names instead of keys |
+| **`entity_label_resolver`**: `App\Audit\EntityLabelResolver` | A comment is labelled "Jane Doe’s comment" in the diffs |
+| **Blame**: the signed-in user in the pages, the Artisan command in the console, a `BlameContext('import', …)` in the seeder | "via import · Import batch #1" / "via console · migrate:fresh" badges |
+| **Snapshot**: tags created with auditing disabled, then `php artisan audit:snapshot` | "recorded the initial state of 15 tags" in the viewer |
+| **One action per transaction**: the forms and the seeder lots run in `DB::transaction()`, deletions cascade with Eloquent in the same transaction | A post saved with its tags, a post deleted with its comments: one line each |
+| **Custom journal**: the audit tables merged into a `RootQuery` (`fetchTransactions()`), `HistoryGrouper::byTransaction()` and the `HistoryRows` of the viewer | `/history`: one line per transaction across the four audit tables, filtered by model, with export links |
+| **Read access**: `roles.view` (gate `viewAudit`) on every model in `config/auditor.php`, `ViewerHelpers::isViewable()` in the views; gate `viewAuditDetails` for the technical details | The post and author pages are public; their history and last changes are shown to signed-in users only, the details to the admin |
+| **Access log**: `viewer.access_log`, channel `auditor` of `config/logging.php`, also on `/history` (`LogViewerAccess`) | Who read or exported the audit trail, in `storage/logs/auditor-*.log` |
+| **Testing**: the `InteractsWithAudits` trait (`assertAuditCount()`, `assertAuditFieldChanged()`, `getAuditEntries()`) with `RefreshDatabase` | `tests/Feature` |
 
-The histories and last changes are shown to signed-in users only (the `view` role of the models, gate `viewAudit`),
-their technical details (transaction, blame, raw diffs) to administrators only (gate `viewAuditDetails`). The phrases
-and labels of the demo are in `lang/vendor/auditor/en/` (`history.php`, `fields.php`).
+## URLs
 
-The pages need no front-end build: they use a plain stylesheet (`public/css/demo.css`) and script (`public/js/demo.js`),
-and the pages that show audits also load the stylesheet of the viewer, published to `public/vendor/auditor` by
-`composer setup`. The theme switch also sets the theme of the viewer.
+| URL | Description |
+|-----|-------------|
+| `/` | Blog homepage: published posts |
+| `/posts` | All posts with CRUD |
+| `/posts/{id}` | Post, its comments, its history (post + comments) and the last change of its fields |
+| `/authors` | Authors with CRUD |
+| `/authors/{id}` | Author, their posts, their history (author + posts + comments) and the last change of their fields |
+| `/tags` | Tags with CRUD |
+| `/login` | Login (`admin@blog.com` / `password`) |
+| `/history` | **Custom audit journal**: one action per transaction, told as a phrase (login required) |
+| `/audit` | **Audit viewer** of auditor-laravel (login required) |
+| `/audit/App-Models-Post/{id}` | History of a post in the viewer |
+| `/audit/transaction/{id}` | One action (ULID transaction) |
+| `/audit/user/{id}` | Per-user audit timeline |
+| `/audit/App-Models-Post/{id}/revisions` | Pick two revisions to compare |
+| `/audit/export?format=csv\|json\|ndjson` | Audit export (`entity`, `id`, `blame_id`, `from`, `to`, `anonymize`) |
 
 ## Demo Data
 
@@ -90,6 +110,20 @@ the audit trail:
 
 The changes are blamed on the Artisan command that runs the seeder (`migrate:fresh`, and `audit:snapshot` for the
 snapshot of lot 0), with the `console` blame context; the users of the demo all have the password `password`.
+
+## Styling note
+
+The pages need no front-end build (no Vite, no npm): they use a plain stylesheet (`public/css/demo.css`, the styles of
+auditor-bundle-demo) and script (`public/js/demo.js`). The history component and the rows of `/history` are styled with
+the Tailwind classes of the viewer: the pages that show them load `vendor/auditor/app.css` (published to `public/` by
+`composer setup`), the demo stylesheet declares the Tailwind layer order, and the theme switch also sets the `dark`
+class the auditor views follow and the theme of the viewer (same `dh_auditor_theme` key).
+
+## Limits
+
+- Many-to-many changes (tags of a post) read "changed post “…”" in the histories: the Eloquent provider records the
+  pivot entries without the name of the relation nor the label of the tag, so no phrase can name them.
+- Changes made without Eloquent model events (query builder, `saveQuietly()`, `ON DELETE` actions) are not audited.
 
 ## Tests
 

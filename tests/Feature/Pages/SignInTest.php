@@ -72,4 +72,32 @@ class SignInTest extends TestCase
             ->assertOk()
             ->assertSee('What is audited');
     }
+
+    public function test_reading_the_audit_trail_is_logged_to_the_auditor_channel(): void
+    {
+        $this->actingAs(User::factory()->create(['email' => 'reader@example.com']));
+
+        $this->get(route('auditor.index'))->assertOk();
+        $this->get(route('history', ['model' => 'App-Models-Tag']))->assertOk();
+        $this->get(route('auditor.export', ['format' => 'csv']))->assertOk()->streamedContent();
+
+        $this->assertSame(
+            [
+                ['Audit viewer request: auditor.index', 'reader@example.com', 200],
+                ['Audit viewer request: history', 'reader@example.com', 200],
+                ['Audit viewer request: auditor.export', 'reader@example.com', 200],
+            ],
+            array_map(fn ($record): array => [$record->message, $record->context['user'] ?? null, $record->context['status'] ?? null], $this->accessLog()),
+        );
+    }
+
+    public function test_a_refused_read_of_the_journal_is_logged_too(): void
+    {
+        $this->get(route('history'))->assertRedirect(route('login'));
+
+        $this->assertSame(
+            [['Audit viewer request: history', null, 302]],
+            array_map(fn ($record): array => [$record->message, $record->context['user'] ?? null, $record->context['status'] ?? null], $this->accessLog()),
+        );
+    }
 }

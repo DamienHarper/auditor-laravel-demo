@@ -4,9 +4,32 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Testing\TestResponse;
+use Monolog\Handler\TestHandler;
+use Monolog\LogRecord;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // the access log of the audit viewer is kept in memory (see accessLog()), not in storage/logs
+        config(['logging.channels.auditor' => ['driver' => 'monolog', 'handler' => TestHandler::class]]);
+    }
+
+    /**
+     * The lines of the access log of the audit viewer written so far.
+     *
+     * @return list<LogRecord>
+     */
+    protected function accessLog(): array
+    {
+        $handler = $this->app['log']->channel('auditor')->getLogger()->getHandlers()[0];
+        $this->assertInstanceOf(TestHandler::class, $handler);
+
+        return $handler->getRecords();
+    }
+
     /**
      * Asserts that the page reads the given phrases, in this order: its text without the tags, the whitespace
      * collapsed and none inside the quotes (the auditor phrases wrap the labels in elements of their own).

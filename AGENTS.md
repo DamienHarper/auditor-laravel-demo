@@ -40,3 +40,8 @@ vendor/bin/pint                          # code style (Laravel preset); CI runs 
 - Phrases and labels of the histories: `lang/vendor/auditor/en/history.php` and `fields.php` (ICU MessageFormat,
   flat keys `FQCN.kind`, `FQCN.attribute.kind`, `FQCN.attribute`).
 - A form that changes several models runs them in one `DB::transaction()` (see `PostController`).
+- `/history` (`AuditHistoryController`, `routes/audit.php`, loaded by `bootstrap/app.php` with the access log
+  before the `web` group so that refused requests are logged too): the audit tables merged into a `RootQuery` read by whole transactions with a
+  cursor, rows rendered with the `auditor::history.row` view of auditor-laravel inside a `data-dh-auditor-history`
+  element (the scope of the viewer stylesheet).
+- The access log of the viewer and of the export goes to the `auditor` log channel (`config/logging.php`).
