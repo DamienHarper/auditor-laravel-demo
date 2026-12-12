@@ -135,7 +135,8 @@ class BrowsingTest extends TestCase
         $this->assertPageReads(
             $this->get(route('posts.show', $post))->assertOk(),
             'invited '.$post->coauthor?->name.' as co-author',
-            'edited Summary and moved',
+            // a long summary is "edited", a short one "set" with its value
+            'Summary', 'and moved “',
             'assigned '.$post->author?->name.' as author',
         );
         // the tags recorded by audit:snapshot, then the colour named by TagColorLabelResolver
