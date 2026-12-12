@@ -1,0 +1,379 @@
+<?php
+
+declare(strict_types=1);
+use App\Audit\EntityLabelResolver;
+use App\Models\Author;
+use App\Models\Comment;
+use App\Models\Post;
+use App\Models\Tag;
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | Enable / disable auditing globally
+    |--------------------------------------------------------------------------
+    */
+    'enabled' => env('AUDITOR_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Timezone for audit timestamps
+    |--------------------------------------------------------------------------
+    */
+    'timezone' => env('AUDITOR_TIMEZONE', 'Europe/Paris'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Database connection used for listening (auditing)
+    |--------------------------------------------------------------------------
+    */
+    'connection' => env('DB_CONNECTION', 'sqlite'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Database connection used for storing audit entries.
+    | Set to null to use the same connection as 'connection'.
+    |--------------------------------------------------------------------------
+    */
+    'storage_connection' => env('AUDITOR_STORAGE_CONNECTION', null),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Storage mapper callable (required when using multiple storage connections)
+    |
+    | Signature: callable(string $entity, array $storageServices): StorageService
+    |--------------------------------------------------------------------------
+    */
+    'storage_mapper' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Audit table naming
+    |--------------------------------------------------------------------------
+    | Default audit table: {table_prefix}{entity_table}{table_suffix}
+    */
+    'table_prefix' => env('AUDITOR_TABLE_PREFIX', ''),
+    'table_suffix' => env('AUDITOR_TABLE_SUFFIX', '_audit'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Secret of the keyed hashes
+    |
+    | Keys the values of the fields masked with
+    | #[Mask(strategy: MaskStrategy::KeyedHash)]. Required by that strategy.
+    |--------------------------------------------------------------------------
+    */
+    'mask_secret' => env('AUDITOR_MASK_SECRET'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Globally ignored columns (never audited)
+    |--------------------------------------------------------------------------
+    */
+    // The timestamps of Eloquent are set after the model events that record the inserts and updates, but the
+    // last values of a deleted model (full_snapshot_on_remove) would hold them.
+    'ignored_columns' => ['created_at', 'updated_at'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Ignored columns resolver callable
+    |
+    | Decides per model instance which columns to ignore, on top of the
+    | configuration. A callable, or an invokable class resolved from the
+    | container (see DH\Auditor\Provider\Eloquent\Auditing\
+    | IgnoredColumnsResolverInterface).
+    | Signature: callable(Model): list<string>
+    |--------------------------------------------------------------------------
+    */
+    'ignored_columns_resolver' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Entity label resolver callable
+    |
+    | Builds the label of a model written in the "source" and "target" blocks
+    | of the diffs (default: its string representation, or Class#key).
+    | A callable, or an invokable class resolved from the container (see
+    | DH\Auditor\Contract\EntityLabelResolverInterface).
+    | Signature: callable(Model): ?string
+    |--------------------------------------------------------------------------
+    */
+    // "Jane Doe’s comment" rather than "App\Models\Comment#12" in the diffs and the phrases
+    'entity_label_resolver' => EntityLabelResolver::class,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Root resolver callable
+    |
+    | Extra audit roots of a model that no relation path reaches (see
+    | #[AuditRoot] (DH\Auditor\Attribute) and the 'roots' model option),
+    | keyed by a path or a role of your choice. A callable, or an invokable
+    | class resolved from the container.
+    | Signature: callable(Model): array<string, ?Model>
+    |--------------------------------------------------------------------------
+    */
+    'root_resolver' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Read scope callable
+    |
+    | Applied to every query of the reader (viewer, Auditor facade, Reader),
+    | to restrict what can be read, e.g. the entries of the current tenant.
+    | Its filters are ANDed with those of the caller, who cannot widen them.
+    | A callable, or an invokable class resolved from the container.
+    | Signature: callable(Query $query, string $entity): void
+    |--------------------------------------------------------------------------
+    */
+    'read_scope' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Record the last state of a deleted model
+    |
+    | A "remove" entry records the last value of every audited column.
+    |--------------------------------------------------------------------------
+    */
+    'full_snapshot_on_remove' => env('AUDITOR_FULL_SNAPSHOT_ON_REMOVE', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | No audit table for the models disabled by their configuration
+    |
+    | e.g. #[Auditable(enabled: false)] or 'enabled' => false.
+    |--------------------------------------------------------------------------
+    */
+    'skip_disabled_entities' => env('AUDITOR_SKIP_DISABLED_ENTITIES', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Batch INSERT
+    |
+    | 0: each audit entry is written with its own INSERT. A positive value
+    | buffers the entries of the transaction being committed and writes them
+    | with multi-row INSERTs, right before the COMMIT or as soon as that many
+    | rows are buffered (100 to 1000 is a good start); in auto-commit mode,
+    | the entries of a change are written right after it, through the
+    | buffer. A buffered entry gets no 'id' in its LifecycleEvent payload
+    | (Event::listen() listeners never see one: they run before the write).
+    |--------------------------------------------------------------------------
+    */
+    'batch_size' => env('AUDITOR_BATCH_SIZE', 0),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Compressed audit columns (MariaDB only)
+    |
+    | Stores the 'diffs' and 'extra_data' columns compressed (JSON COMPRESSED).
+    | No effect on MySQL, PostgreSQL and SQLite. Run audit:schema:update (or
+    | migrate) after changing it to convert the existing audit tables.
+    |--------------------------------------------------------------------------
+    */
+    'compression' => env('AUDITOR_COMPRESSION', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Entities to audit (programmatic configuration)
+    |
+    | Example:
+    |   'entities' => [
+    |       App\Models\Post::class => [
+    |           'enabled'         => true,
+    |           'ignored_columns' => ['updated_at'],
+    |           'audited_columns' => ['title', 'status'], // allowlist (null: all)
+    |           'roles'           => ['view' => ['admin', 'auditor']],
+    |           // readable labels next to the values, as #[DiffLabel]
+    |           'diff_label_resolvers' => ['category_id' => CategoryLabel::class],
+    |           // also in the history of its author, as #[AuditRoot]
+    |           'roots' => ['author'],
+    |           // retention policy, applied by audit:clean (as #[Auditable(maxAge:, maxEntries:)])
+    |           'max_age'     => 'P2Y',   // ISO 8601 duration
+    |           'max_entries' => 10000,   // keep the N most recent entries
+    |           // (null turns off the value of the attribute)
+    |       ],
+    |   ],
+    |
+    | Models marked with #[DH\Auditor\Attribute\Auditable] in the 'discover'
+    | directories are added; list a model here to set its options.
+    |--------------------------------------------------------------------------
+    */
+    // The models are found by the discovery below (#[Auditable] under app/Models); listing them here adds options.
+    // The demo only restricts who can read their audits: the post and author pages are public, their history
+    // (<x-auditor::history>, last changes) is shown to signed-in users only, as the viewer and /history are.
+    // "view-audits" is a gate of AppServiceProvider.
+    'entities' => [
+        Author::class => ['roles' => ['view' => ['view-audits']]],
+        Post::class => ['roles' => ['view' => ['view-audits']]],
+        Comment::class => ['roles' => ['view' => ['view-audits']]],
+        Tag::class => ['roles' => ['view' => ['view-audits']]],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scheduled pruning
+    |
+    | 'schedule': a cron expression ("0 3 * * *", "@daily") that schedules
+    | "audit:clean --policies": only the retention policies of the models
+    | ('max_age', 'max_entries') apply, a model without policy is left
+    | alone, unless 'default_max_age' (ISO 8601 duration) is set. Off when
+    | null. Needs the Laravel scheduler (schedule:run or schedule:work).
+    |--------------------------------------------------------------------------
+    */
+    'retention' => [
+        'schedule' => env('AUDITOR_RETENTION_SCHEDULE'),
+        'default_max_age' => env('AUDITOR_RETENTION_DEFAULT_MAX_AGE'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Model discovery
+    |
+    | Directories scanned for the Eloquent models marked with
+    | #[DH\Auditor\Attribute\Auditable], added to 'entities'. An empty array
+    | turns the discovery off. "php artisan optimize" (or auditor:cache)
+    | caches the list.
+    |--------------------------------------------------------------------------
+    */
+    'discover' => [
+        app_path('Models'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Update the audit tables after "php artisan migrate"
+    |
+    | Creates or updates the audit tables once the migrations have run (also
+    | when none was pending), so that deployments and RefreshDatabase get
+    | them. Set to false to run "php artisan audit:schema:update" yourself.
+    |--------------------------------------------------------------------------
+    */
+    'update_schema_on_migrate' => env('AUDITOR_UPDATE_SCHEMA_ON_MIGRATE', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | User provider callable
+    |
+    | null = use the default UserProvider (Auth::user() → AuditorUserInterface).
+    | Provide a callable, or an invokable class resolved from the container.
+    |--------------------------------------------------------------------------
+    */
+    'user_provider' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Impersonator resolver callable
+    |
+    | Laravel has no impersonation of its own: return the user impersonating
+    | the authenticated one (an Authenticatable), or null. Stored as the
+    | impersonator of the blame. Used by the default user provider only.
+    | Signature: callable(): ?Authenticatable
+    |--------------------------------------------------------------------------
+    */
+    'impersonator_resolver' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Security provider callable
+    |
+    | null = use the default SecurityProvider: client IP (Request::ip(), with
+    | the trusted proxies) and guard of the current HTTP request.
+    | Provide a callable, or an invokable class resolved from the container.
+    | Signature: callable(): array{0: ?string, 1: ?string}
+    |--------------------------------------------------------------------------
+    */
+    'security_provider' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Anonymize the client IP
+    |
+    | Stores 192.168.1.0 for 192.168.1.42 (the last 8 bytes of an IPv6 are
+    | zeroed), whatever the security provider.
+    |--------------------------------------------------------------------------
+    */
+    'anonymize_ip' => env('AUDITOR_ANONYMIZE_IP', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Role checker callable
+    |
+    | null = use the default RoleChecker (Gate::allows()): without user, a
+    | model that sets roles is refused.
+    | Provide a callable, or an invokable class resolved from the container.
+    |--------------------------------------------------------------------------
+    */
+    'role_checker' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Extra data provider callable
+    |
+    | Called for every audit entry. Inject custom context into extra_data.
+    | A callable, or an invokable class resolved from the container.
+    | DH\AuditorLaravel\ExtraData\ExtraDataProvider::class records the name
+    | of the route of the HTTP request.
+    | Signature: callable(): ?array
+    |--------------------------------------------------------------------------
+    */
+    'extra_data_provider' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Blame the user who dispatched a queued job
+    |
+    | The current user travels with the job (hidden data of Laravel's
+    | Context) and is blamed for the changes the job makes in a worker.
+    |--------------------------------------------------------------------------
+    */
+    'blame_job_dispatcher' => env('AUDITOR_BLAME_JOB_DISPATCHER', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Viewer configuration
+    |
+    | The audit viewer, under /{prefix}. Define the "viewAudit" gate to choose
+    | who can open it; the "view" roles of a model still apply.
+    |
+    | activity_graph: the activity of the last 1 to 30 days on the home page,
+    | at the bottom of each model card or inline next to its name; its counts
+    | are kept "ttl" seconds in a cache store (null: the default store;
+    | clear them with "php artisan audit:cache:clear"). false turns it off.
+    |
+    | access_log: one line per request of the viewer and of the export, who
+    | read or exported what (filter values left out), in a log channel of
+    | config/logging.php (null: the default channel).
+    |--------------------------------------------------------------------------
+    */
+    'viewer' => [
+        'enabled' => env('AUDITOR_VIEWER_ENABLED', false),
+        'page_size' => 50,
+        'middleware' => ['web', 'auth'],
+        'prefix' => 'audit',
+        'activity_graph' => [
+            'enabled' => env('AUDITOR_VIEWER_ACTIVITY_GRAPH', true),
+            'days' => 30,
+            'layout' => 'bottom',
+            'cache' => [
+                'enabled' => true,
+                'store' => null,
+                'ttl' => 300,
+            ],
+        ],
+        'access_log' => [
+            'enabled' => env('AUDITOR_VIEWER_ACCESS_LOG', false),
+            'channel' => env('AUDITOR_VIEWER_ACCESS_LOG_CHANNEL'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Change describers
+    |
+    | Classes implementing DH\AuditorLaravel\History\ChangeDescriberInterface,
+    | marked #[DH\AuditorLaravel\Attribute\AsChangeDescriber]: they tell the
+    | changes of a model, or of one of its attributes, in the viewer histories.
+    | Built by the container at each use.
+    |--------------------------------------------------------------------------
+    */
+    'change_describers' => [],
+];
