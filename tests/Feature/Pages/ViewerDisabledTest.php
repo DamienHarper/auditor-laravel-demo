@@ -41,7 +41,8 @@ class ViewerDisabledTest extends TestCase
             ->assertOk()
             ->assertSee('data-dh-auditor-history', false)
             ->assertDontSee('Audit Viewer')
-            ->assertDontSee('/audit/', false);
+            ->assertDontSee('/audit/', false)
+            ->assertDontSee('href=""', false);
         $this->assertPageReads($response, 'drafted the post “No viewer”', 'Title set at creation by System, just now');
     }
 }
