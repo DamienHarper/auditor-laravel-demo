@@ -7,7 +7,7 @@ blog models is recorded in an audit trail. Check `composer.json` before you assu
 
 ```bash
 composer setup                           # install, .env, key, migrate:fresh --seed, viewer assets
-php artisan serve                        # http://localhost:8000
+composer dev                             # php artisan serve: http://localhost:8000
 php artisan test                         # PHPUnit feature and unit tests
 php artisan test --filter=AuditTrailTest # one test class
 vendor/bin/pint                          # code style (Laravel preset); CI runs pint --test
@@ -27,4 +27,16 @@ vendor/bin/pint                          # code style (Laravel preset); CI runs 
 - The audit tables are created after `php artisan migrate` (option `update_schema_on_migrate`), not by migrations.
 - In tests, use `RefreshDatabase` and the `InteractsWithAudits` trait (`assertAuditCount()`,
   `assertAuditFieldChanged()`, `getAuditEntries()`); reading histories (`auditHistory()`) needs a signed-in user,
-  as the models set a `view` role (gate `view-audits`).
+  as the models set a `view` role (gate `viewAudit`).
+
+## Pages
+
+- No front-end build (no Vite, no npm): Blade views in `resources/views`, a plain stylesheet `public/css/demo.css`
+  and script `public/js/demo.js` (no inline script). A page that shows audits passes `audit-styles` to the layout
+  (`<x-layouts.app audit-styles>`), which loads the stylesheet of the viewer (`public/vendor/auditor/app.css`).
+- Histories: `<x-audit-history :model="…" title="…" />` wraps `<x-auditor::history>` (details for the
+  `viewAuditDetails` gate) and invites guests to sign in; `<x-last-changes :model="…" :fields="[…]" />` reads
+  `ViewerHelpers::lastChanges()`.
+- Phrases and labels of the histories: `lang/vendor/auditor/en/history.php` and `fields.php` (ICU MessageFormat,
+  flat keys `FQCN.kind`, `FQCN.attribute.kind`, `FQCN.attribute`).
+- A form that changes several models runs them in one `DB::transaction()` (see `PostController`).

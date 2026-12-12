@@ -14,8 +14,18 @@ with Laravel 13: a small blog whose every change is recorded in an audit trail. 
 
 ```bash
 composer setup     # install, .env, application key, database, demo data, viewer assets
-php artisan serve
+composer dev       # php artisan serve: http://localhost:8000
 ```
+
+Sign in with one of the demo users (password: `password`) to read the audit trail:
+
+| User | Email | Sees |
+|------|-------|------|
+| Admin | `admin@blog.com` | histories, last changes and the audit viewer, with the technical details of the actions |
+| Editor | `editor@blog.com` | histories, last changes and the audit viewer |
+| Viewer | `viewer@blog.com` | histories, last changes and the audit viewer |
+
+The blog itself is open to guests, whose changes are recorded without a user.
 
 `composer setup` runs `php artisan migrate:fresh --seed`: the audit tables (and the `audit_root` index of the audit
 roots) are created by auditor-laravel right after the migrations, then `DatabaseSeeder` loads the demo data. Run it
@@ -39,6 +49,24 @@ Deleting a post deletes its comments and untags it, deleting an author unlinks t
 posts: the models do it with Eloquent (`deleting` events), not with `ON DELETE` actions of the database, which fire no
 model event and would leave the audit trail incomplete.
 
+## Pages
+
+| URL | What it shows |
+|-----|---------------|
+| `/` | The published posts |
+| `/posts`, `/authors`, `/tags` | Lists and forms: every submission is one action of the audit trail, blamed on the signed-in user |
+| `/posts/{id}` | A post, its comments, its history (`<x-auditor::history>`, comments included through their `post` root) and the last change of its main fields (`lastChanges()`) |
+| `/authors/{id}` | An author, their posts, and the history of both (through the `author` and `post.author` roots) |
+| `/audit` | The audit viewer of auditor-laravel |
+
+The histories and last changes are shown to signed-in users only (the `view` role of the models, gate `viewAudit`),
+their technical details (transaction, blame, raw diffs) to administrators only (gate `viewAuditDetails`). The phrases
+and labels of the demo are in `lang/vendor/auditor/en/` (`history.php`, `fields.php`).
+
+The pages need no front-end build: they use a plain stylesheet (`public/css/demo.css`) and script (`public/js/demo.js`),
+and the pages that show audits also load the stylesheet of the viewer, published to `public/vendor/auditor` by
+`composer setup`. The theme switch also sets the theme of the viewer.
+
 ## Demo Data
 
 `DatabaseSeeder` loads 16 lots, each in its own `DB::transaction()`, so each gets its own transaction (and action) in
@@ -60,8 +88,8 @@ the audit trail:
 | **14** | Tags removed, comments deleted | `dissociate`, `remove` |
 | **15** | 5 posts archived, a tag colour changed | `update ×6` |
 
-The changes are blamed on the Artisan command that runs the seeder (`migrate:fresh`), with the `console` blame
-context; the users of the demo all have the password `password`.
+The changes are blamed on the Artisan command that runs the seeder (`migrate:fresh`, and `audit:snapshot` for the
+snapshot of lot 0), with the `console` blame context; the users of the demo all have the password `password`.
 
 ## Tests
 

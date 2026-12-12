@@ -24,10 +24,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // The "view" role of the audited models (config/auditor.php): any signed-in user may read their audits.
-        Gate::define('view-audits', fn (User $user): bool => true);
+        // Who may open the audit viewer (/audit) and read the audits of the models (their "view" role in
+        // config/auditor.php): any signed-in user, as ROLE_USER in auditor-bundle-demo. Guests are refused, since
+        // the closure requires a user.
+        Gate::define('viewAudit', fn (User $user): bool => true);
 
         // The technical details of the audit entries (transaction, blame, raw diffs): administrators only.
-        Gate::define('view-audit-details', fn (User $user): bool => $user->isAdmin());
+        Gate::define('viewAuditDetails', fn (User $user): bool => $user->isAdmin());
     }
 }
