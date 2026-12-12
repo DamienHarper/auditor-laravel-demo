@@ -90,4 +90,14 @@ class SignInTest extends TestCase
             array_map(fn ($record): array => [$record->message, $record->context['user'] ?? null, $record->context['status'] ?? null], $this->accessLog()),
         );
     }
+
+    public function test_a_refused_read_of_the_journal_is_logged_too(): void
+    {
+        $this->get(route('history'))->assertRedirect(route('login'));
+
+        $this->assertSame(
+            [['Audit viewer request: history', null, 302]],
+            array_map(fn ($record): array => [$record->message, $record->context['user'] ?? null, $record->context['status'] ?? null], $this->accessLog()),
+        );
+    }
 }
