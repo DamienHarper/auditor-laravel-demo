@@ -14,6 +14,17 @@ use Illuminate\Foundation\Http\Middleware\TransformsRequest;
 class NormalizeLineEndings extends TransformsRequest
 {
     /**
+     * The attributes that are kept as submitted.
+     *
+     * @var list<string>
+     */
+    protected array $except = [
+        'current_password',
+        'password',
+        'password_confirmation',
+    ];
+
+    /**
      * Transform the given value.
      *
      * @param  string  $key
@@ -22,6 +33,10 @@ class NormalizeLineEndings extends TransformsRequest
      */
     protected function transform($key, $value)
     {
-        return is_string($value) ? preg_replace('/\r\n?/', "\n", $value) : $value;
+        if (! is_string($value) || in_array($key, $this->except, true)) {
+            return $value;
+        }
+
+        return preg_replace('/\r\n?/', "\n", $value);
     }
 }
