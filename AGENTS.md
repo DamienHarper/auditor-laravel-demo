@@ -24,6 +24,9 @@ vendor/bin/pint                          # code style (Laravel preset); CI runs 
   `attach()`, `detach()` and `sync()` then fire.
 - One database transaction is one action of the audit trail: group the changes of one user action in
   `DB::transaction()`.
+- Line breaks are stored as `\n`: the `NormalizeLineEndings` middleware (`web` group, `bootstrap/app.php`) rewrites
+  the `\r\n` that browsers submit for a `<textarea>`, so that saving a form without editing its text does not record
+  a line-break-only change (passwords are left as submitted).
 - The audit tables are created after `php artisan migrate` (option `update_schema_on_migrate`), not by migrations.
 - In tests, use `RefreshDatabase` and the `InteractsWithAudits` trait (`assertAuditCount()`,
   `assertAuditFieldChanged()`, `getAuditEntries()`); reading histories (`auditHistory()`) needs a signed-in user,

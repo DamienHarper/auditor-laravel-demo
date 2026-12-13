@@ -25,6 +25,16 @@ class SignInTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_a_password_is_checked_as_submitted(): void
+    {
+        // the line breaks of the input are rewritten as "\n", except in the passwords
+        $user = User::factory()->create(['email' => 'reader@example.com', 'password' => "pass\r\nword"]);
+
+        $this->post(route('login.store'), ['email' => 'reader@example.com', 'password' => "pass\r\nword"])
+            ->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_wrong_credentials_are_refused_and_throttled(): void
     {
         User::factory()->create(['email' => 'reader@example.com']);

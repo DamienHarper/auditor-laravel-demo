@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\NormalizeLineEndings;
 use DH\AuditorLaravel\Http\Middleware\LogViewerAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,7 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // the textareas of the forms submit "\r\n": an untouched text must not be recorded as a change
+        $middleware->web(append: NormalizeLineEndings::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
