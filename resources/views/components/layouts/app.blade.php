@@ -46,7 +46,24 @@
                 </span>
             </button>
             @auth
-                <span class="user-name">{{ auth()->user()->name }}</span>
+                @if (session()->has(App\Auth\Impersonation::SESSION_KEY))
+                    {{-- App\Auth\Impersonation: the changes made meanwhile are blamed on this user, with the admin as impersonator --}}
+                    <span class="user-name">Acting as {{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('impersonation.stop') }}" class="inline-form">
+                        @csrf
+                        <button type="submit" class="btn btn-secondary btn-sm">Stop</button>
+                    </form>
+                @else
+                    <span class="user-name">{{ auth()->user()->name }}</span>
+                    @can('impersonate')
+                        @foreach (['editor@blog.com' => 'Editor', 'viewer@blog.com' => 'Viewer'] as $email => $label)
+                            <form method="POST" action="{{ route('impersonation.start', $email) }}" class="inline-form">
+                                @csrf
+                                <button type="submit" class="btn btn-ghost btn-sm" title="Act as {{ $email }}">Act as {{ $label }}</button>
+                            </form>
+                        @endforeach
+                    @endcan
+                @endif
                 <form method="POST" action="{{ route('logout') }}" class="inline-form">
                     @csrf
                     <button type="submit" class="btn btn-ghost btn-sm">Logout</button>

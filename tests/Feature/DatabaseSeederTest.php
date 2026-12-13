@@ -47,6 +47,27 @@ class DatabaseSeederTest extends TestCase
         $this->assertCount(16, $transactions);
     }
 
+    public function test_the_volume_command_adds_comments_by_batches_of_one_action(): void
+    {
+        $this->seed();
+        $before = Comment::count();
+
+        $this->artisan('app:audit:volume', ['count' => 250, '--batch' => 100])->assertSuccessful();
+
+        $this->assertSame($before + 250, Comment::count());
+        $added = collect($this->getAuditEntries(Comment::class, type: 'insert'))->slice(0, 250);
+        $this->assertCount(3, $added->map(fn (Entry $entry): ?string => $entry->transactionId)->unique());
+    }
+
+    public function test_the_volume_command_needs_posts_and_positive_counts(): void
+    {
+        $this->artisan('app:audit:volume', ['count' => 10])->assertFailed();
+
+        $this->seed();
+        $this->artisan('app:audit:volume', ['count' => 0])->assertFailed();
+        $this->artisan('app:audit:volume', ['count' => 10, '--batch' => 'many'])->assertFailed();
+    }
+
     public function test_the_existing_tags_are_snapshotted(): void
     {
         $this->seed();

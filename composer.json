@@ -12,11 +12,15 @@
     ],
     "license": "MIT",
     "require": {
-        "ext-intl": "*",
         "php": "^8.4",
+        "ext-intl": "*",
         "damienharper/auditor-laravel": "^1.1",
+        "damienharper/auditor-mcp": "^1.0",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0"
+        "laravel/sanctum": "^4.2",
+        "laravel/tinker": "^3.0",
+        "nyholm/psr7": "^1.8",
+        "symfony/psr-http-message-bridge": "^8.1"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

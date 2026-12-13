@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 use App\Audit\EntityLabelResolver;
+use App\Auth\Impersonation;
 use App\Models\Author;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Tag;
+use DH\AuditorLaravel\ExtraData\ExtraDataProvider;
 
 return [
     /*
@@ -272,7 +274,8 @@ return [
     | Signature: callable(): ?Authenticatable
     |--------------------------------------------------------------------------
     */
-    'impersonator_resolver' => null,
+    // the administrator acting as another user ("Act as Editor" in the navigation bar)
+    'impersonator_resolver' => Impersonation::class,
 
     /*
     |--------------------------------------------------------------------------
@@ -319,7 +322,8 @@ return [
     | Signature: callable(): ?array
     |--------------------------------------------------------------------------
     */
-    'extra_data_provider' => null,
+    // the route of the request, shown in the technical details of an action and searched by /history
+    'extra_data_provider' => ExtraDataProvider::class,
 
     /*
     |--------------------------------------------------------------------------
@@ -368,6 +372,56 @@ return [
         'access_log' => [
             'enabled' => env('AUDITOR_VIEWER_ACCESS_LOG', true),
             'channel' => env('AUDITOR_VIEWER_ACCESS_LOG_CHANNEL', 'auditor'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | MCP server
+    |
+    | The read-only MCP (Model Context Protocol) server of the audit log, for
+    | AI assistants (needs damienharper/auditor-mcp): the "audit:mcp" command
+    | (stdio) and, with "http", an endpoint at /{viewer prefix}/mcp (needs
+    | symfony/psr-http-message-bridge and nyholm/psr7). Model roles and the
+    | read scope apply to the user the server reads as.
+    |
+    | Limits: entries per page by default and at most, entries "diff_between"
+    | reads, string values truncated beyond "max_value_length" (0: never).
+    | Privacy: IP addresses, user names and extra data returned or not, fields
+    | whose values are replaced with "[redacted]" ("email" for every model,
+    | "App\Models\User::phone" for one), searches by field value allowed.
+    | log_channel: a channel of config/logging.php for the messages of the
+    | MCP SDK (null: not logged).
+    |
+    | http: "guard" authenticates the client (a token guard: the endpoint has
+    | no session nor CSRF token; null: the default guard), after the
+    | "middleware". The endpoint answers 401 without user, 403 when the user
+    | does not pass the "required_ability" Gate ability (null: the
+    | "viewAudit" ability of the viewer when it is defined, any user
+    | otherwise).
+    |--------------------------------------------------------------------------
+    */
+    // the demo serves it over stdio (.mcp.json) and HTTP, with the Sanctum tokens of "php artisan app:mcp-token"
+    'mcp' => [
+        'enabled' => env('AUDITOR_MCP_ENABLED', true),
+        'default_limit' => 20,
+        'max_limit' => 100,
+        'max_diff_entries' => 500,
+        'max_value_length' => 500,
+        'expose_ip' => false,
+        'expose_username' => true,
+        // the route of the extra data: "which page was this archived from?"
+        'expose_extra_data' => true,
+        // the email addresses of the authors and users never reach the assistant
+        'redacted_fields' => ['email'],
+        'value_search' => true,
+        'log_channel' => env('AUDITOR_MCP_LOG_CHANNEL'),
+        'http' => [
+            'enabled' => env('AUDITOR_MCP_HTTP_ENABLED', true),
+            'middleware' => ['api'],
+            'guard' => 'sanctum',
+            // the administrators and the editors (AppServiceProvider); a viewer gets a 403
+            'required_ability' => 'readAuditWithMcp',
         ],
     ],
 

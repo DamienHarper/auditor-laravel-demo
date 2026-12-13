@@ -36,8 +36,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function assertPageReads(TestResponse $response, string ...$phrases): void
     {
-        $text = preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $response->getContent()), ENT_QUOTES | ENT_HTML5));
-        $text = str_replace(['“ ', ' ”', ' ’', ' ,', ' :'], ['“', '”', '’', ',', ':'], (string) $text);
+        $text = $this->pageText($response);
 
         $offset = 0;
         foreach ($phrases as $phrase) {
@@ -45,5 +44,23 @@ abstract class TestCase extends BaseTestCase
             $this->assertNotFalse($position, sprintf('The page does not read "%s" (after the phrases before it).', $phrase));
             $offset = $position + mb_strlen($phrase);
         }
+    }
+
+    /**
+     * Asserts that the page reads none of the given phrases, read as assertPageReads() reads them.
+     */
+    protected function assertPageDoesNotRead(TestResponse $response, string ...$phrases): void
+    {
+        $text = $this->pageText($response);
+        foreach ($phrases as $phrase) {
+            $this->assertStringNotContainsString($phrase, $text);
+        }
+    }
+
+    private function pageText(TestResponse $response): string
+    {
+        $text = preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $response->getContent()), ENT_QUOTES | ENT_HTML5));
+
+        return str_replace(['“ ', ' ”', ' ’', ' ,', ' :'], ['“', '”', '’', ',', ':'], (string) $text);
     }
 }

@@ -66,6 +66,16 @@ class AuditTrailTest extends TestCase
         $this->assertSame([], DB::getQueryLog());
     }
 
+    public function test_the_email_of_an_author_is_masked(): void
+    {
+        $author = Author::factory()->create(['email' => 'old@example.com']);
+        $author->update(['email' => 'new@example.com']);
+
+        // #[Mask(field: 'email')]: the change is recorded, its values are not
+        $this->assertAuditFieldChanged($author, 'email', '***', '***');
+        $this->assertSame('***', $this->getAuditEntries($author, type: 'insert')[0]->getDiffs()['email']['new'] ?? null);
+    }
+
     public function test_the_colour_of_a_tag_is_recorded_with_its_name(): void
     {
         $tag = Tag::factory()->create(['color' => '#8b5cf6']);

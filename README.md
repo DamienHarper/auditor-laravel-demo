@@ -21,8 +21,8 @@ Sign in with one of the demo users (password: `password`) to read the audit trai
 
 | User | Email | Sees |
 |------|-------|------|
-| Admin | `admin@blog.com` | histories, last changes, `/history` and the viewer, with the technical details of the actions |
-| Editor | `editor@blog.com` | histories, last changes, `/history` and the viewer |
+| Admin | `admin@blog.com` | histories, last changes, `/history` and the viewer, with the technical details of the actions; acts as another user; MCP |
+| Editor | `editor@blog.com` | histories, last changes, `/history` and the viewer; MCP |
 | Viewer | `viewer@blog.com` | histories, last changes, `/history` and the viewer |
 
 The blog itself is open to guests, whose changes are recorded without a user.
@@ -31,9 +31,15 @@ The blog itself is open to guests, whose changes are recorded without a user.
 roots) are created by auditor-laravel right after the migrations, then `DatabaseSeeder` loads the demo data. Run it
 again to start over.
 
+To see how the viewer reads large audit tables, add comments by batches (one action per batch):
+
+```bash
+php artisan app:audit:volume 100000
+```
+
 ## Audited Models
 
-- `Author`: name, email, bio
+- `Author`: name, email (`#[Mask(field: 'email')]`), bio
 - `Post`: title, body, excerpt, status (`PostStatus` enum), author and co-author (`belongsTo`), tags
   (`belongsToMany` through the `PostTag` pivot model); root: `author`
 - `Comment`: body, author_name, post (`belongsTo`); roots: `post`, `post.author`
@@ -42,6 +48,8 @@ again to start over.
 The models are marked `#[Auditable]` and found by the discovery of auditor-laravel (`app/Models`).
 `created_at` and `updated_at` are ignored by the global `ignored_columns` option of `config/auditor.php` (Eloquent sets
 them after the events that record inserts and updates, but the last values of a deleted model would hold them).
+A single model ignores a field with `#[Ignore(field: 'views')]` on its class: the attributes of a model are not PHP
+properties, so `#[Ignore]` and `#[Mask]` name their field on the class.
 
 `User` is **not audited** (no `#[Auditable]` attribute).
 
@@ -66,6 +74,12 @@ model event and would leave the audit trail incomplete.
 | **Buffered writes**: `batch_size` `'auto'` (the default), the entries of a transaction written with multi-row `INSERT`s | Each lot of the seeder, each form submission |
 | **One action per transaction**: the forms and the seeder lots run in `DB::transaction()`, deletions cascade with Eloquent in the same transaction | A post saved with its tags, a post deleted with its comments: one line each |
 | **Custom journal**: the audit tables merged into a `RootQuery` (`fetchTransactions()`), `HistoryGrouper::byTransaction()` and the `HistoryRows` of the viewer | `/history`: one line per transaction across the four audit tables, filtered by model, with export links |
+| **Filters on what an entry records** (auditor 5.2): origin, made by a guest or while acting as another user, value set, route (`App\Audit\JournalFilters`: filters of the Eloquent reader) | `/history?origin=console`, `?who=anonymous`, `?who=impersonated`, `?field=status&value=archived`, `?route=posts.update` |
+| **Counts** (auditor 5.2): `AuditStatisticsInterface::count()` and `countActionsByDay()` on the same filters, as `EntryCriteria` | "Activity of the last 30 days" card of `/history` |
+| **Impersonation**: the admin acts as another user ("Act as Editor", `App\Auth\Impersonation` in the session), handed to auditor by `impersonator_resolver` | "Acting as Editor User" in the navigation bar, the impersonator in the technical details |
+| **Extra data**: `extra_data_provider` = `DH\AuditorLaravel\ExtraData\ExtraDataProvider`: the route of the request | `{"route": "posts.update"}` in the technical details of an action |
+| **`#[Mask]`**: `Author` email: the change is recorded, not the addresses | "changed Email" with `***` in the diffs |
+| **MCP server** (auditor-laravel 1.1, auditor-mcp): `mcp` in `config/auditor.php`: `audit:mcp` (stdio) and `/audit/mcp` (HTTP, Sanctum tokens of `app:mcp-token`) | An AI assistant answers "who archived this post?" from the audit trail, see [AI assistants](#ai-assistants-mcp) |
 | **Read access**: `roles.view` (gate `viewAudit`) on every model in `config/auditor.php`, `ViewerHelpers::isViewable()` in the views; gate `viewAuditDetails` for the technical details | The post and author pages are public; their history and last changes are shown to signed-in users only, the details to the admin |
 | **Access log**: `viewer.access_log`, channel `auditor` of `config/logging.php`, also on `/history` (`LogViewerAccess`) | Who read or exported the audit trail, in `storage/logs/auditor-*.log` |
 | **Testing**: the `InteractsWithAudits` trait (`assertAuditCount()`, `assertAuditFieldChanged()`, `getAuditEntries()`) with `RefreshDatabase` | `tests/Feature` |
@@ -88,6 +102,43 @@ model event and would leave the audit trail incomplete.
 | `/audit/user/{id}` | Per-user audit timeline |
 | `/audit/App-Models-Post/{id}/revisions` | Pick two revisions to compare |
 | `/audit/export?format=csv\|json\|ndjson` | Audit export (`entity`, `id`, `blame_id`, `from`, `to`, `anonymize`) |
+| `/audit/mcp` | **MCP endpoint** (Streamable HTTP, Sanctum token of `app:mcp-token`) |
+
+## AI assistants (MCP)
+
+The read-only MCP server of auditor-mcp lets an AI assistant (Claude Code, Claude Desktop, an IDE…) read the audit
+trail, as a user of the demo: the `view` roles of the models apply, `email` is never sent (`redacted_fields`), and it
+cannot write anything.
+
+**Locally (stdio).** `.mcp.json` declares the server for Claude Code, reading as the admin:
+
+```bash
+php artisan audit:mcp --user=admin@blog.com
+```
+
+**Over HTTP.** Give a user a Sanctum token, then point the client at `/audit/mcp`:
+
+```bash
+php artisan app:mcp-token editor@blog.com
+```
+
+```json
+{
+    "mcpServers": {
+        "auditor-demo": {
+            "type": "http",
+            "url": "http://localhost:8000/audit/mcp",
+            "headers": { "Authorization": "Bearer <token>" }
+        }
+    }
+}
+```
+
+The `sanctum` guard authenticates the token (`mcp.http.guard`). Without a token the endpoint answers `401`, with the
+token of the viewer `403` (`required_ability`: the `readAuditWithMcp` gate of `AppServiceProvider`).
+
+Questions to try: "Who archived posts last?", "What did the import batch add?", "Which changes were made by guests?",
+"How many actions per day on the posts this month?", "What changed on author 3 between its creation and now?".
 
 ## Demo Data
 

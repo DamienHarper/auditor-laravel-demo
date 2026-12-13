@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // the textareas of the forms submit "\r\n": an untouched text must not be recorded as a change
         $middleware->web(append: NormalizeLineEndings::class);
+        // the journal searches a value as typed: a stored text keeps its spaces (global middleware: no route yet)
+        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('history')]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
