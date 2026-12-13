@@ -47,4 +47,11 @@ vendor/bin/pint                          # code style (Laravel preset); CI runs 
   before the `web` group so that refused requests are logged too): the audit tables merged into a `RootQuery` read by whole transactions with a
   cursor, rows rendered with the `auditor::history.row` view of auditor-laravel inside a `data-dh-auditor-history`
   element (the scope of the viewer stylesheet).
+- The filters of `/history` (`App\Audit\JournalFilters`, query string; a value is searched as typed, so `TrimStrings`
+  skips `/history` in `bootstrap/app.php`) narrow the journal with the filters of the Eloquent reader and its counts
+  (first page only) with the same filters as an `EntryCriteria`.
 - The access log of the viewer and of the export goes to the `auditor` log channel (`config/logging.php`).
+- "Act as" (`App\Auth\Impersonation`, gate `impersonate`): the session keeps the administrator, whom the
+  `impersonator_resolver` of `config/auditor.php` hands to auditor; no impersonation while one is running.
+- MCP server (`mcp` in `config/auditor.php`): `audit:mcp` over stdio (`.mcp.json`) and `/audit/mcp` behind the
+  `sanctum` guard (tokens of `php artisan app:mcp-token`, gate `readAuditWithMcp`).

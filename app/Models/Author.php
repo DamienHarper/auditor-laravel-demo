@@ -6,6 +6,7 @@ use App\Audit\AuthorNameLabelResolver;
 use App\Models\Concerns\DeletesInTransaction;
 use Database\Factories\AuthorFactory;
 use DH\Auditor\Attribute\Auditable;
+use DH\Auditor\Attribute\Mask;
 use DH\AuditorLaravel\Concerns\HasAuditHistory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,8 +16,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * An author of the blog. Its history (HasAuditHistory) also holds the entries of its posts (#[AuditRoot('author')]
  * on Post) and of the comments on them (#[AuditRoot('post.author')] on Comment).
+ *
+ * #[Mask]: a change of the email address is recorded, its values are not ("***"). On the class, with the field: the
+ * attributes of an Eloquent model are not properties.
  */
 #[Auditable]
+#[Mask(field: 'email')]
 #[Fillable(['name', 'email', 'bio'])]
 class Author extends Model
 {
