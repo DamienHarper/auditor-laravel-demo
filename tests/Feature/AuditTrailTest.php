@@ -91,17 +91,20 @@ class AuditTrailTest extends TestCase
         $this->assertAuditFieldChanged($post, 'status', 'draft', 'published');
     }
 
-    public function test_the_tags_of_a_post_are_audited_through_the_pivot_model(): void
+    public function test_the_tags_of_a_post_are_audited_through_the_pivot_model_with_their_relation_and_names(): void
     {
         $post = Post::factory()->create();
-        [$php, $laravel] = Tag::factory()->count(2)->create();
+        [$php, $laravel] = Tag::factory()->count(2)->sequence(['name' => 'php'], ['name' => 'laravel'])->create();
 
         $post->tags()->attach([$php->id, $laravel->id]);
         $post->tags()->detach($php);
 
         $this->assertAuditCount(2, $post, type: 'associate');
         $this->assertAuditCount(1, $post, type: 'dissociate');
-        $this->assertSame($php->id, $this->getAuditEntries($post, type: 'dissociate')[0]->getDiffTarget()['id'] ?? null);
+        $dissociation = $this->getAuditEntries($post, type: 'dissociate')[0];
+        $this->assertSame('tags', $dissociation->getDiffSource()['field'] ?? null);
+        $this->assertSame($php->id, $dissociation->getDiffTarget()['id'] ?? null);
+        $this->assertSame('php', $dissociation->getDiffTarget()['label'] ?? null);
     }
 
     public function test_deleting_a_post_deletes_its_comments_and_untags_it_through_eloquent(): void

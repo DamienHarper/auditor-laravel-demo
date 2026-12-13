@@ -44,6 +44,18 @@ class EditingTest extends TestCase
         $this->assertSame(['editor@example.com'], array_values(array_unique(array_map(fn (Entry $entry): ?string => $entry->username, $entries))));
     }
 
+    public function test_the_ip_address_of_the_editor_is_recorded_anonymized(): void
+    {
+        $tag = Tag::factory()->create();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.42'])
+            ->put(route('tags.update', $tag), ['name' => 'renamed', 'color' => $tag->color])
+            ->assertRedirect();
+
+        // anonymize_ip in config/auditor.php
+        $this->assertSame('192.168.1.0', $this->getAuditEntries($tag, type: 'update')[0]->ip);
+    }
+
     public function test_a_guest_edits_a_post_anonymously(): void
     {
         $post = Post::factory()->create();

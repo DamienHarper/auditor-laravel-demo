@@ -7,7 +7,7 @@ with Laravel 13: a small blog whose every change is recorded in an audit trail. 
 ## Stack
 
 - PHP 8.4+ (with `ext-intl`) / Laravel 13
-- auditor `^5.1`, auditor-eloquent-provider `^1.0`, auditor-laravel `^1.0`
+- auditor `^5.2`, auditor-eloquent-provider `^1.2`, auditor-laravel `^1.1`
 - SQLite (single file, `database/database.sqlite`)
 
 ## Quick Start
@@ -56,12 +56,14 @@ model event and would leave the audit trail incomplete.
 | **Audit roots**: `#[AuditRoot('author')]` on `Post`, `#[AuditRoot('post')]` and `#[AuditRoot('post.author')]` on `Comment` | The history of a post includes its comments; the history of an author includes their posts and the comments on them |
 | **`<x-auditor::history>`**: the history of a model in the pages of the application, told as phrases (wrapped in `<x-audit-history>`) | `/posts/{id}`, `/authors/{id}` |
 | **Last change of a field**: `ViewerHelpers::lastChanges()`, `fieldLabel()` (wrapped in `<x-last-changes>`) | "Last changes" card of `/posts/{id}` and `/authors/{id}` |
-| **Phrases and labels**: `lang/vendor/auditor/en/history.php`, `lang/vendor/auditor/en/fields.php` | "moved “…” from Published to Archived", "assigned Maria Santos as author", "Summary" for `excerpt` |
+| **Phrases and labels**: `lang/vendor/auditor/en/history.php`, `lang/vendor/auditor/en/fields.php` | "moved “…” from Published to Archived", "tagged “…” with php and laravel", "assigned Maria Santos as author", "Summary" for `excerpt` |
 | **Enum values**: `Post::$status` is cast to a `PostStatus` enum implementing `TranslatableInterface` | Its label in the phrases ("Draft → Published") |
 | **`#[DiffLabel]`**: `TagColorLabelResolver` on `Tag::$color`, `AuthorNameLabelResolver` on `Post::$author_id` and `$coauthor_id` | "changed Colour: Violet → Purple" instead of hex codes, author names instead of keys |
 | **`entity_label_resolver`**: `App\Audit\EntityLabelResolver` | A comment is labelled "Jane Doe’s comment" in the diffs |
 | **Blame**: the signed-in user in the pages, the Artisan command in the console, a `BlameContext('import', …)` in the seeder | "via import · Import batch #1" / "via console · migrate:fresh" badges |
 | **Snapshot**: tags created with auditing disabled, then `php artisan audit:snapshot` | "recorded the initial state of 15 tags" in the viewer |
+| **Anonymized IPs**: `anonymize_ip` in `config/auditor.php` | `127.0.0.0` in the technical details of an action |
+| **Buffered writes**: `batch_size` `'auto'` (the default), the entries of a transaction written with multi-row `INSERT`s | Each lot of the seeder, each form submission |
 | **One action per transaction**: the forms and the seeder lots run in `DB::transaction()`, deletions cascade with Eloquent in the same transaction | A post saved with its tags, a post deleted with its comments: one line each |
 | **Custom journal**: the audit tables merged into a `RootQuery` (`fetchTransactions()`), `HistoryGrouper::byTransaction()` and the `HistoryRows` of the viewer | `/history`: one line per transaction across the four audit tables, filtered by model, with export links |
 | **Read access**: `roles.view` (gate `viewAudit`) on every model in `config/auditor.php`, `ViewerHelpers::isViewable()` in the views; gate `viewAuditDetails` for the technical details | The post and author pages are public; their history and last changes are shown to signed-in users only, the details to the admin |
@@ -121,8 +123,6 @@ class the auditor views follow and the theme of the viewer (same `dh_auditor_the
 
 ## Limits
 
-- Many-to-many changes (tags of a post) read "changed post “…”" in the histories: the Eloquent provider records the
-  pivot entries without the name of the relation nor the label of the tag, so no phrase can name them.
 - Changes made without Eloquent model events (query builder, `saveQuietly()`, `ON DELETE` actions) are not audited.
 
 ## Tests

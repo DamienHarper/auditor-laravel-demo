@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -76,6 +77,20 @@ class BrowsingTest extends TestCase
             ->assertDontSee('to see who changed what.');
         // newest first, with the phrases of lang/vendor/auditor/en/history.php
         $this->assertPageReads($response, 'History of this post', 'moved “Read me” from Draft to Published', 'posted Jane’s comment', 'drafted the post “Read me”');
+    }
+
+    public function test_the_tags_of_a_post_read_with_their_names(): void
+    {
+        $post = Post::factory()->create(['title' => 'Read me']);
+        [$php, $laravel] = Tag::factory()->count(2)->sequence(['name' => 'php'], ['name' => 'laravel'])->create();
+        // one action each, as the forms of the blog do
+        DB::transaction(fn () => $post->tags()->attach([$php->id, $laravel->id]));
+        DB::transaction(fn () => $post->tags()->detach($php));
+
+        $response = $this->actingAs(User::factory()->create())->get(route('posts.show', $post))->assertOk();
+
+        // the pivot entries name their relation and their tag (lang/vendor/auditor/en/history.php)
+        $this->assertPageReads($response, 'untagged php from “Read me”', 'tagged “Read me” with php and laravel');
     }
 
     public function test_the_last_changes_of_a_post_name_who_changed_each_field(): void
