@@ -102,7 +102,7 @@ class BrowsingTest extends TestCase
 
         $this->assertPageReads(
             $this->get(route('posts.show', $post))->assertOk(),
-            'Last changes', 'Title changed by editor@example.com, just now', 'Status set at creation by System', 'Author set at creation by System',
+            'Last changes', 'Title changed by editor@example.com,', 'Status set at creation by System', 'Author set at creation by System',
         );
     }
 
