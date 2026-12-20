@@ -14,8 +14,9 @@
     "require": {
         "php": "^8.4",
         "ext-intl": "*",
-        "damienharper/auditor-laravel": "^1.1",
-        "damienharper/auditor-mcp": "^1.0",
+        "ext-sodium": "*",
+        "damienharper/auditor-laravel": "^1.2",
+        "damienharper/auditor-mcp": "^1.1",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.2",
         "laravel/tinker": "^3.0",
@@ -48,9 +49,13 @@
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
+            "@integrity-key",
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate:fresh --seed --force",
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "integrity-key": [
+            "@php -r \"if (!file_exists('.env')) { fwrite(STDERR, 'No .env: run composer setup.'.PHP_EOL); exit(1); } preg_match('/^(export\\s+)?AUDITOR_INTEGRITY_SIGNING_KEY\\s*=\\s*[\\x22\\x27]?[A-Za-z0-9+\\/]/m', file_get_contents('.env')) || file_put_contents('.env', PHP_EOL.'AUDITOR_INTEGRITY_SIGNING_KEY='.base64_encode(sodium_crypto_sign_secretkey(sodium_crypto_sign_keypair())).PHP_EOL, FILE_APPEND);\""
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",

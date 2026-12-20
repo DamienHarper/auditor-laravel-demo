@@ -6,7 +6,7 @@ blog models is recorded in an audit trail. Check `composer.json` before you assu
 ## Commands
 
 ```bash
-composer setup                           # install, .env, key, migrate:fresh --seed, viewer assets
+composer setup                           # install, .env, keys, migrate:fresh --seed, viewer assets
 composer dev                             # php artisan serve: http://localhost:8000
 php artisan test                         # PHPUnit feature and unit tests
 php artisan test --filter=AuditTrailTest # one test class
@@ -28,6 +28,10 @@ vendor/bin/pint                          # code style (Laravel preset); CI runs 
   the `\r\n` that browsers submit for a `<textarea>`, so that saving a form without editing its text does not record
   a line-break-only change (passwords are left as submitted).
 - The audit tables are created after `php artisan migrate` (option `update_schema_on_migrate`), not by migrations.
+- The audit tables are hash chains (`integrity` in `config/auditor.php`): a write to them in SQL is reported by
+  `audit:verify` as a violation (a modified, inserted, deleted or reordered entry; `app:audit:tamper` shows a modified
+  one). `DatabaseSeeder` seals and verifies them
+  with `AUDITOR_INTEGRITY_SIGNING_KEY`, written to `.env` by `composer integrity-key`.
 - In tests, use `RefreshDatabase` and the `InteractsWithAudits` trait (`assertAuditCount()`,
   `assertAuditFieldChanged()`, `getAuditEntries()`); reading histories (`auditHistory()`) needs a signed-in user,
   as the models set a `view` role (gate `viewAudit`).

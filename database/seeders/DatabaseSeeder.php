@@ -12,10 +12,14 @@ use App\Models\User;
 use DH\Auditor\Auditor;
 use DH\Auditor\Blame\BlameContext;
 use DH\Auditor\Blame\BlameContextStack;
+use DH\Auditor\Provider\Eloquent\Configuration;
+use DH\Auditor\Provider\Eloquent\EloquentProvider;
+use DH\AuditorLaravel\AuditorServiceProvider;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /**
@@ -66,6 +70,7 @@ class DatabaseSeeder extends Seeder
     public function __construct(
         private readonly Auditor $auditor,
         private readonly BlameContextStack $blameContextStack,
+        private readonly EloquentProvider $provider,
     ) {}
 
     /**
@@ -185,5 +190,41 @@ class DatabaseSeeder extends Seeder
             $posts->slice(0, 5)->each(fn (Post $post) => $post->update(['status' => PostStatus::Archived]));
             $tags->first()->update(['color' => '#9333ea']);
         });
+
+        $this->seal();
+    }
+
+    private function seal(): void
+    {
+        $configuration = $this->provider->getConfiguration();
+        assert($configuration instanceof Configuration);
+        if (! $configuration->hasIntegrity() || ! $this->auditor->getConfiguration()->enabled) {
+            return;
+        }
+
+        $integrity = AuditorServiceProvider::integrityOptions(config('auditor.integrity'));
+        $verify = $integrity['verify']['record'] ? [] : ['--no-record' => true];
+        $anchor = $integrity['anchor']['path'];
+        if ($anchor !== null) {
+            // auditor never creates the anchored copy: it is created once, empty, when the integrity is set up. Emptied
+            // even when nothing is sealed below, as the database lost the checkpoints it lists.
+            File::ensureDirectoryExists(dirname($anchor));
+            File::put($anchor, '');
+            $verify['--anchor'] = $anchor;
+        }
+
+        if ($integrity['signing_key'] === null) {
+            $this->command?->warn('The audit tables are not sealed: AUDITOR_INTEGRITY_SIGNING_KEY is not set ("composer integrity-key" writes one to .env).');
+
+            return;
+        }
+
+        // fails too when a timestamp authority cannot be reached, after sealing
+        if (Artisan::call('audit:checkpoint') !== 0) {
+            $this->command?->warn('audit:checkpoint failed: '.Artisan::output());
+        }
+        if (Artisan::call('audit:verify', $verify) !== 0) {
+            throw new RuntimeException('audit:verify failed: '.Artisan::output());
+        }
     }
 }

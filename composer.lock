@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1076ab6dcc80497876ca8822e9fa6100",
+    "content-hash": "6e0aaefe557e2228a758f679a09126a9",
     "packages": [
         {
             "name": "brick/math",
@@ -142,16 +142,16 @@
         },
         {
             "name": "damienharper/auditor",
-            "version": "5.2.0",
+            "version": "5.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DamienHarper/auditor.git",
-                "reference": "ce6fdfdedb37337644afe3bd41d56ef4022fc2fa"
+                "reference": "69af56660c3890d8aab9302a054e488d86a882a5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DamienHarper/auditor/zipball/ce6fdfdedb37337644afe3bd41d56ef4022fc2fa",
-                "reference": "ce6fdfdedb37337644afe3bd41d56ef4022fc2fa",
+                "url": "https://api.github.com/repos/DamienHarper/auditor/zipball/69af56660c3890d8aab9302a054e488d86a882a5",
+                "reference": "69af56660c3890d8aab9302a054e488d86a882a5",
                 "shasum": ""
             },
             "require": {
@@ -162,12 +162,18 @@
             },
             "require-dev": {
                 "ext-pdo": "*",
+                "nyholm/psr7": "^1.8",
                 "phpunit/phpunit": "^13.4",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.1",
                 "symfony/flex": "^2.4",
                 "symfony/var-dumper": "^8.1"
             },
             "suggest": {
-                "damienharper/auditor-bundle": "Integrate auditor library in your Symfony projects."
+                "damienharper/auditor-bundle": "Integrate auditor library in your Symfony projects.",
+                "ext-openssl": "Verify the RFC 3161 timestamps of the integrity checkpoints.",
+                "ext-sodium": "Sign and verify the integrity checkpoints (Ed25519).",
+                "psr/http-client-implementation": "Timestamp the integrity checkpoints with an RFC 3161 authority (with a psr/http-factory-implementation)."
             },
             "type": "library",
             "extra": {
@@ -213,24 +219,24 @@
                 "issues": "https://github.com/DamienHarper/auditor/issues",
                 "source": "https://github.com/DamienHarper/auditor"
             },
-            "time": "2026-12-13T19:39:16+00:00"
+            "time": "2026-12-20T19:23:59+00:00"
         },
         {
             "name": "damienharper/auditor-eloquent-provider",
-            "version": "1.2.0",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DamienHarper/auditor-eloquent-provider.git",
-                "reference": "e13ef3cc099098096c7ebdaaa2f7456dc977a8b1"
+                "reference": "2f80d832cfe44ba5388e68c5939bd68c218bc577"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DamienHarper/auditor-eloquent-provider/zipball/e13ef3cc099098096c7ebdaaa2f7456dc977a8b1",
-                "reference": "e13ef3cc099098096c7ebdaaa2f7456dc977a8b1",
+                "url": "https://api.github.com/repos/DamienHarper/auditor-eloquent-provider/zipball/2f80d832cfe44ba5388e68c5939bd68c218bc577",
+                "reference": "2f80d832cfe44ba5388e68c5939bd68c218bc577",
                 "shasum": ""
             },
             "require": {
-                "damienharper/auditor": "^5.2",
+                "damienharper/auditor": "^5.3",
                 "illuminate/container": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/database": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/events": "^11.0 || ^12.0 || ^13.0",
@@ -242,7 +248,11 @@
             },
             "require-dev": {
                 "ext-pdo": "*",
+                "phpbench/phpbench": "^1.4",
                 "phpunit/phpunit": "^11.0 || ^13.0"
+            },
+            "suggest": {
+                "ext-sodium": "Sign and verify the integrity checkpoints (Ed25519)."
             },
             "type": "library",
             "extra": {
@@ -275,27 +285,27 @@
             ],
             "support": {
                 "issues": "https://github.com/DamienHarper/auditor-eloquent-provider/issues",
-                "source": "https://github.com/DamienHarper/auditor-eloquent-provider/tree/1.2.0"
+                "source": "https://github.com/DamienHarper/auditor-eloquent-provider/tree/1.3.0"
             },
-            "time": "2026-12-13T19:51:48+00:00"
+            "time": "2026-12-20T20:20:29+00:00"
         },
         {
             "name": "damienharper/auditor-laravel",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DamienHarper/auditor-laravel.git",
-                "reference": "e771fa4388f079055d2d568ef3eedbb608182750"
+                "reference": "c516d3235255c20aa3d95e81713fcb5b06cf9003"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DamienHarper/auditor-laravel/zipball/e771fa4388f079055d2d568ef3eedbb608182750",
-                "reference": "e771fa4388f079055d2d568ef3eedbb608182750",
+                "url": "https://api.github.com/repos/DamienHarper/auditor-laravel/zipball/c516d3235255c20aa3d95e81713fcb5b06cf9003",
+                "reference": "c516d3235255c20aa3d95e81713fcb5b06cf9003",
                 "shasum": ""
             },
             "require": {
-                "damienharper/auditor": "^5.2",
-                "damienharper/auditor-eloquent-provider": "^1.2",
+                "damienharper/auditor": "^5.3",
+                "damienharper/auditor-eloquent-provider": "^1.3",
                 "dragonmantank/cron-expression": "^3.4",
                 "ext-intl": "*",
                 "illuminate/auth": "^13.0",
@@ -312,8 +322,11 @@
                 "symfony/translation": "^8.1",
                 "symfony/uid": "^8.1"
             },
+            "conflict": {
+                "damienharper/auditor-mcp": "<1.1"
+            },
             "require-dev": {
-                "damienharper/auditor-mcp": "^1.0",
+                "damienharper/auditor-mcp": "^1.1",
                 "ext-pdo": "*",
                 "nyholm/psr7": "^1.8",
                 "orchestra/testbench": "^11.0",
@@ -322,6 +335,7 @@
             },
             "suggest": {
                 "damienharper/auditor-mcp": "Required for the read-only MCP server of the audit log (auditor.mcp: audit:mcp command, HTTP endpoint)",
+                "ext-sodium": "Required to sign and verify the integrity checkpoints (auditor.integrity, Ed25519)",
                 "nyholm/psr7": "Required, with symfony/psr-http-message-bridge, for the HTTP endpoint of the MCP server (auditor.mcp.http)",
                 "symfony/psr-http-message-bridge": "Required, with nyholm/psr7, for the HTTP endpoint of the MCP server (auditor.mcp.http)"
             },
@@ -364,26 +378,26 @@
             ],
             "support": {
                 "issues": "https://github.com/DamienHarper/auditor-laravel/issues",
-                "source": "https://github.com/DamienHarper/auditor-laravel/tree/1.1.0"
+                "source": "https://github.com/DamienHarper/auditor-laravel/tree/1.2.0"
             },
-            "time": "2026-12-13T20:01:29+00:00"
+            "time": "2026-12-20T20:25:08+00:00"
         },
         {
             "name": "damienharper/auditor-mcp",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DamienHarper/auditor-mcp.git",
-                "reference": "b2d2e8043f1c01d05c20ac3e75813879998248ba"
+                "reference": "ce0e19ea4b1af5522cd0bf0b524991e3f1383f1e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DamienHarper/auditor-mcp/zipball/b2d2e8043f1c01d05c20ac3e75813879998248ba",
-                "reference": "b2d2e8043f1c01d05c20ac3e75813879998248ba",
+                "url": "https://api.github.com/repos/DamienHarper/auditor-mcp/zipball/ce0e19ea4b1af5522cd0bf0b524991e3f1383f1e",
+                "reference": "ce0e19ea4b1af5522cd0bf0b524991e3f1383f1e",
                 "shasum": ""
             },
             "require": {
-                "damienharper/auditor": "^5.2",
+                "damienharper/auditor": "^5.3",
                 "mcp/sdk": "^0.10",
                 "php": ">=8.4"
             },
@@ -438,7 +452,7 @@
                 "issues": "https://github.com/DamienHarper/auditor-mcp/issues",
                 "source": "https://github.com/DamienHarper/auditor-mcp"
             },
-            "time": "2026-12-13T19:53:19+00:00"
+            "time": "2026-12-20T19:35:25+00:00"
         },
         {
             "name": "dflydev/dot-access-data",
@@ -5034,16 +5048,16 @@
         },
         {
             "name": "symfony/finder",
-            "version": "v8.2.1",
+            "version": "v8.2.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/finder.git",
-                "reference": "64c71d5d090e84ff23ee67fa64fc980be3491097"
+                "reference": "56d63a0e663c8369e06d3a53db022426afc9246a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/finder/zipball/64c71d5d090e84ff23ee67fa64fc980be3491097",
-                "reference": "64c71d5d090e84ff23ee67fa64fc980be3491097",
+                "url": "https://api.github.com/repos/symfony/finder/zipball/56d63a0e663c8369e06d3a53db022426afc9246a",
+                "reference": "56d63a0e663c8369e06d3a53db022426afc9246a",
                 "shasum": ""
             },
             "require": {
@@ -5078,7 +5092,7 @@
             "description": "Finds files and directories via an intuitive fluent interface",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/finder/tree/v8.2.1"
+                "source": "https://github.com/symfony/finder/tree/v8.2.2"
             },
             "funding": [
                 {
@@ -5098,7 +5112,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-09T22:47:44+00:00"
+            "time": "2026-12-14T11:32:11+00:00"
         },
         {
             "name": "symfony/http-foundation",
@@ -6983,16 +6997,16 @@
         },
         {
             "name": "symfony/translation",
-            "version": "v8.2.1",
+            "version": "v8.2.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/translation.git",
-                "reference": "cb75d64cca8c101fe7e2982ee2af8bb5e33b16a1"
+                "reference": "54f1854785d1530bc925058d8e34f424bc53fded"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/translation/zipball/cb75d64cca8c101fe7e2982ee2af8bb5e33b16a1",
-                "reference": "cb75d64cca8c101fe7e2982ee2af8bb5e33b16a1",
+                "url": "https://api.github.com/repos/symfony/translation/zipball/54f1854785d1530bc925058d8e34f424bc53fded",
+                "reference": "54f1854785d1530bc925058d8e34f424bc53fded",
                 "shasum": ""
             },
             "require": {
@@ -7058,7 +7072,7 @@
             "description": "Provides tools to internationalize your application",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/translation/tree/v8.2.1"
+                "source": "https://github.com/symfony/translation/tree/v8.2.2"
             },
             "funding": [
                 {
@@ -7078,7 +7092,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T11:05:09+00:00"
+            "time": "2026-12-15T16:58:10+00:00"
         },
         {
             "name": "symfony/translation-contracts",
@@ -10163,7 +10177,8 @@
     "prefer-lowest": false,
     "platform": {
         "php": "^8.4",
-        "ext-intl": "*"
+        "ext-intl": "*",
+        "ext-sodium": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.6.0"

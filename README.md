@@ -7,13 +7,13 @@ with Laravel 13: a small blog whose every change is recorded in an audit trail. 
 ## Stack
 
 - PHP 8.4+ (with `ext-intl`) / Laravel 13
-- auditor `^5.2`, auditor-eloquent-provider `^1.2`, auditor-laravel `^1.1`
+- auditor `^5.3`, auditor-eloquent-provider `^1.3`, auditor-laravel `^1.2`, auditor-mcp `^1.1`
 - SQLite (single file, `database/database.sqlite`)
 
 ## Quick Start
 
 ```bash
-composer setup     # install, .env, application key, database, demo data, viewer assets
+composer setup     # install, .env, application and integrity keys, database, demo data, viewer assets
 composer dev       # php artisan serve: http://localhost:8000
 ```
 
@@ -80,9 +80,34 @@ model event and would leave the audit trail incomplete.
 | **Extra data**: `extra_data_provider` = `DH\AuditorLaravel\ExtraData\ExtraDataProvider`: the route of the request | `{"route": "posts.update"}` in the technical details of an action |
 | **`#[Mask]`**: `Author` email: the change is recorded, not the addresses | "changed Email" with `***` in the diffs |
 | **MCP server** (auditor-laravel 1.1, auditor-mcp): `mcp` in `config/auditor.php`: `audit:mcp` (stdio) and `/audit/mcp` (HTTP, Sanctum tokens of `app:mcp-token`) | An AI assistant answers "who archived this post?" from the audit trail, see [AI assistants](#ai-assistants-mcp) |
+| **Verifiable integrity** (auditor 5.3): `integrity` in `config/auditor.php`: every audit table is a hash chain, sealed by signed checkpoints copied to `storage/app/private/audit-checkpoints.ndjson`; the seeder seals and verifies the tables, `app:audit:tamper` changes an entry | The "Integrity" section of `/audit`, the panel of `/audit/App-Models-Post`, the "Sealed" mark of the actions; see [Verifiable integrity](#verifiable-integrity) |
 | **Read access**: `roles.view` (gate `viewAudit`) on every model in `config/auditor.php`, `ViewerHelpers::isViewable()` in the views; gate `viewAuditDetails` for the technical details | The post and author pages are public; their history and last changes are shown to signed-in users only, the details to the admin |
 | **Access log**: `viewer.access_log`, channel `auditor` of `config/logging.php`, also on `/history` (`LogViewerAccess`) | Who read or exported the audit trail, in `storage/logs/auditor-*.log` |
 | **Testing**: the `InteractsWithAudits` trait (`assertAuditCount()`, `assertAuditFieldChanged()`, `getAuditEntries()`) with `RefreshDatabase` | `tests/Feature` |
+
+## Verifiable integrity
+
+Every audit table of the demo is chained: each entry carries the hash of the one before it, written in the
+transaction of the change. `DatabaseSeeder` then seals each table (`audit:checkpoint`: a checkpoint of its last entry,
+signed with the `AUDITOR_INTEGRITY_SIGNING_KEY` that `composer setup` writes to `.env`, and appended to
+`storage/app/private/audit-checkpoints.ndjson`) and verifies it against that file
+(`audit:verify --anchor=storage/app/private/audit-checkpoints.ndjson`), which records the result. The viewer shows
+that record: the "Integrity" section of `/audit`, the panel above the actions of each model, and the
+"Sealed" mark of the actions the seal covers. Nothing is verified when a page loads.
+
+To see a change found:
+
+```bash
+php artisan app:audit:tamper        # rewrites the author of an entry of posts_audit in SQL
+php artisan audit:verify --anchor=storage/app/private/audit-checkpoints.ndjson   # "modified_entry", exit code 1, recorded
+php artisan migrate:fresh --seed    # starts over
+```
+
+An existing `.env` gets its key from `composer integrity-key` (without it, the seeder leaves the tables unsealed);
+`php artisan audit:integrity:keygen` prints a key pair, with the verify key to give to whoever verifies the tables.
+`config/auditor.php` reads the scheduled seals and verifications and the RFC 3161 timestamps from the environment
+(`AUDITOR_INTEGRITY_SCHEDULE`, `AUDITOR_INTEGRITY_VERIFY_SCHEDULE`, `AUDITOR_INTEGRITY_TIMESTAMP_AUTHORITIES`). See
+[Integrity](https://damienharper.github.io/auditor-docs/auditor-laravel/maintenance/integrity).
 
 ## URLs
 
@@ -163,6 +188,8 @@ the audit trail:
 
 The changes are blamed on the Artisan command that runs the seeder (`migrate:fresh`, and `audit:snapshot` for the
 snapshot of lot 0), with the `console` blame context; the users of the demo all have the password `password`.
+
+Last, the seeder seals and verifies the audit tables (see [Verifiable integrity](#verifiable-integrity)).
 
 ## Styling note
 

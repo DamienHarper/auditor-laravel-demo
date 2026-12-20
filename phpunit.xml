@@ -20,6 +20,9 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="AUDITOR_INTEGRITY_ANCHOR" value="storage/framework/testing/audit-checkpoints.ndjson"/>
+        <!-- published with the demo: a key for the tests only, never for real checkpoints -->
+        <env name="AUDITOR_INTEGRITY_SIGNING_KEY" value="ZlfiezqjduQTEVhwoCmk/lcL604F6iSdT2u7KpC8RoGQU6li2l1K8kvbnTo+6I5lKmGC1n6gPpm3j2Ctvumypw=="/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
