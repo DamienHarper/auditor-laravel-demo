@@ -149,6 +149,36 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Direct queries
+    |
+    | The INSERT, UPDATE and DELETE statements that change audited models
+    | without their events: Post::query()->update(), Post::query()->insert(),
+    | DB::table('posts')->delete(), raw SQL, saveQuietly()…
+    |
+    | 'ignore' (default): not looked at, their changes are not audited.
+    | 'warn': a warning is logged once such a statement has changed rows.
+    | 'audit': each row changed gets an entry, marked as direct. The rows are
+    | read (and locked) before an UPDATE or a DELETE, and after an UPDATE or
+    | an INSERT.
+    |
+    | With 'audit', direct_queries_max_rows bounds the rows a statement may
+    | change, and direct_queries_unsupported tells what becomes of a statement
+    | that cannot be audited (too many rows, upsert(), TRUNCATE…):
+    | 'throw' refuses it, 'log' runs it without audit and logs a warning.
+    | direct_queries_log_channel: a channel of config/logging.php (null: the
+    | default channel).
+    |
+    | A model can have its own 'direct_queries' in 'entities' below, or in
+    | #[Auditable(directQueries: 'audit')], whatever this option says.
+    |--------------------------------------------------------------------------
+    */
+    'direct_queries' => env('AUDITOR_DIRECT_QUERIES', 'ignore'),
+    'direct_queries_max_rows' => env('AUDITOR_DIRECT_QUERIES_MAX_ROWS', 1000),
+    'direct_queries_unsupported' => env('AUDITOR_DIRECT_QUERIES_UNSUPPORTED', 'throw'),
+    'direct_queries_log_channel' => env('AUDITOR_DIRECT_QUERIES_LOG_CHANNEL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Batch INSERT
     |
     | 'auto' (default): the entries of the transaction being committed are
@@ -208,7 +238,12 @@ return [
     // "viewAudit" is a gate of AppServiceProvider, which also opens the viewer.
     'entities' => [
         Author::class => ['roles' => ['view' => ['viewAudit']]],
-        Post::class => ['roles' => ['view' => ['viewAudit']]],
+        Post::class => [
+            'roles' => ['view' => ['viewAudit']],
+            // "Archive the published posts" on the page of an author is one UPDATE of the query builder, which fires
+            // no model event (Author::archivePublishedPosts())
+            'direct_queries' => 'audit',
+        ],
         Comment::class => ['roles' => ['view' => ['viewAudit']]],
         Tag::class => ['roles' => ['view' => ['viewAudit']]],
     ],
@@ -401,10 +436,18 @@ return [
     | The audit viewer, under /{prefix}. Define the "viewAudit" gate to choose
     | who can open it; the "view" roles of a model still apply.
     |
+    | cache: the number of actions, the filter lists and the activity graph
+    | are kept "ttl" seconds in a cache store (null: the default store; clear
+    | them with "php artisan audit:cache:clear"). false turns it off.
+    |
     | activity_graph: the activity of the last 1 to 30 days on the home page,
-    | at the bottom of each model card or inline next to its name; its counts
-    | are kept "ttl" seconds in a cache store (null: the default store;
-    | clear them with "php artisan audit:cache:clear"). false turns it off.
+    | at the bottom of each model card or inline next to its name. false turns
+    | it off.
+    |
+    | domain: the domain of its URLs (null: any).
+    |
+    | layout: the view the pages extend, which yields "dh_auditor_content"
+    | (null: the layout of the package).
     |
     | access_log: one line per request of the viewer and of the export, who
     | read or exported what (filter values left out), in a log channel of
@@ -414,6 +457,9 @@ return [
     | table on the home page and on the page of its models, as the last
     | recorded verification left it, and the actions covered by the last
     | seal marked "sealed" (nothing is verified when a page loads).
+    |
+    | revert_ability: the Gate ability of the users who may revert an action
+    | from its page, such as "revertAudit" (null: the viewer writes nothing).
     |--------------------------------------------------------------------------
     */
     'viewer' => [
@@ -421,15 +467,17 @@ return [
         'page_size' => 25,
         'middleware' => ['web', 'auth'],
         'prefix' => 'audit',
+        'domain' => null,
+        'layout' => null,
+        'cache' => [
+            'enabled' => true,
+            'store' => null,
+            'ttl' => 300,
+        ],
         'activity_graph' => [
             'enabled' => env('AUDITOR_VIEWER_ACTIVITY_GRAPH', true),
             'days' => 30,
             'layout' => 'bottom',
-            'cache' => [
-                'enabled' => true,
-                'store' => null,
-                'ttl' => 300,
-            ],
         ],
         // the demo logs who read or exported the audit trail to storage/logs/auditor-*.log ("auditor" channel of
         // config/logging.php)
@@ -438,6 +486,8 @@ return [
             'channel' => env('AUDITOR_VIEWER_ACCESS_LOG_CHANNEL', 'auditor'),
         ],
         'integrity' => env('AUDITOR_VIEWER_INTEGRITY', true),
+        // a gate of AppServiceProvider: the administrators
+        'revert_ability' => 'revertAudit',
     ],
 
     /*
@@ -480,6 +530,7 @@ return [
         // the email addresses of the authors and users never reach the assistant
         'redacted_fields' => ['email'],
         'value_search' => true,
+        'integrity_status' => true,
         'log_channel' => env('AUDITOR_MCP_LOG_CHANNEL'),
         'http' => [
             'enabled' => env('AUDITOR_MCP_HTTP_ENABLED', true),

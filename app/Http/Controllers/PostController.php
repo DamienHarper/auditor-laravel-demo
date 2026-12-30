@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Assistant\EditorialAssistant;
 use App\Enums\PostStatus;
 use App\Http\Requests\PostRequest;
 use App\Models\Author;
@@ -55,6 +56,20 @@ class PostController extends Controller
         });
 
         return to_route('posts.show', $post)->with('success', 'Post updated.');
+    }
+
+    /**
+     * The assistant finishes the post for the signed-in user (App\Assistant\EditorialAssistant).
+     */
+    public function assistant(Post $post, EditorialAssistant $assistant): RedirectResponse
+    {
+        if ($post->status !== PostStatus::Draft) {
+            return to_route('posts.show', $post)->with('error', 'The assistant only finishes drafts.');
+        }
+
+        $assistant->finish(collect([$post]));
+
+        return to_route('posts.show', $post)->with('success', 'The assistant finished the post: its history shows what it changed.');
     }
 
     public function destroy(Post $post): RedirectResponse

@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The demo data: 16 lots, each in its own transaction, so each one is an action of the audit trail.
+ * The demo data: 19 lots, each in its own transaction, so each one is an action of the audit trail.
  */
 class DatabaseSeederTest extends TestCase
 {
@@ -30,8 +30,8 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(15, Author::count());
         $this->assertSame(15, Tag::count());
         $this->assertSame(60, Post::count());
-        $this->assertSame(35, Post::where('status', PostStatus::Published)->count());
-        $this->assertSame(5, Post::where('status', PostStatus::Archived)->count());
+        $this->assertSame(37, Post::where('status', PostStatus::Published)->count());
+        $this->assertSame(8, Post::where('status', PostStatus::Archived)->count());
         $this->assertTrue(User::where('email', 'admin@blog.com')->sole()->isAdmin());
     }
 
@@ -44,7 +44,7 @@ class DatabaseSeederTest extends TestCase
             ->map(fn (Entry $entry): ?string => $entry->transactionId)
             ->unique();
 
-        $this->assertCount(16, $transactions);
+        $this->assertCount(19, $transactions);
     }
 
     public function test_the_volume_command_adds_comments_by_batches_of_one_action(): void
@@ -97,6 +97,22 @@ class DatabaseSeederTest extends TestCase
         $archived = Post::where('status', PostStatus::Archived)->first();
 
         $this->assertAuditFieldChanged($archived, 'status', 'published', 'archived');
+    }
+
+    public function test_the_bulk_archiving_is_audited_as_a_direct_query(): void
+    {
+        $this->seed();
+
+        $direct = array_filter($this->getAuditEntries(Post::class), fn (Entry $entry): bool => $entry->isDirect());
+
+        $this->assertCount(3, $direct);
+        $this->assertCount(1, array_unique(array_map(fn (Entry $entry): ?string => $entry->transactionId, $direct)));
+    }
+
+    public function test_the_doctor_finds_nothing_that_prevents_the_audit(): void
+    {
+        $this->artisan('audit:doctor')->assertSuccessful();
+        $this->artisan('audit:doctor', ['model' => User::class])->assertFailed();
     }
 
     public function test_it_audits_nothing_while_auditing_is_disabled(): void

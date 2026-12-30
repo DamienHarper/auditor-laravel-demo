@@ -32,6 +32,7 @@ final readonly class JournalFilters
     public const array ORIGINS = [
         'http' => 'Signed-in users on the web',
         'console' => 'Commands',
+        'agent' => 'AI agents',
         'system' => 'Everything else (guests, queued jobs)',
     ];
 

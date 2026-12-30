@@ -20,6 +20,10 @@ vendor/bin/pint                          # code style (Laravel preset); CI runs 
 - Auditing relies on Eloquent model events: never seed or write with `WithoutModelEvents`, `saveQuietly()`, query
   builder updates/deletes or `ON DELETE` database actions on audited tables. Delete dependent models with Eloquent
   (see the `deleting` events of `Post`, `Author` and `Tag`).
+- `Post` alone also audits the statements that fire no model event (`'direct_queries' => 'audit'` in
+  `config/auditor.php`), for `Author::archivePublishedPosts()`: keep the rule above for the other models.
+- `App\Assistant\EditorialAssistant` stands in for an AI agent: each of its tools runs in a `BlameContext::agent()`
+  context and in its own transaction. The gate `revertAudit` opens the revert of an action in the viewer.
 - Many-to-many changes are audited only through a custom pivot model (`->using(PostTag::class)`), whose model events
   `attach()`, `detach()` and `sync()` then fire.
 - One database transaction is one action of the audit trail: group the changes of one user action in

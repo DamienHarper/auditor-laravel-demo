@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Audit\AuthorNameLabelResolver;
+use App\Enums\PostStatus;
 use App\Models\Concerns\DeletesInTransaction;
 use Database\Factories\AuthorFactory;
 use DH\Auditor\Attribute\Auditable;
@@ -42,6 +43,17 @@ class Author extends Model
     public function coauthoredPosts(): HasMany
     {
         return $this->hasMany(Post::class, 'coauthor_id');
+    }
+
+    /**
+     * Archives the published posts with one UPDATE statement, which fires no model event: the entries of the audit
+     * trail come from the "direct_queries" option of Post (config/auditor.php).
+     *
+     * @return int the number of posts archived
+     */
+    public function archivePublishedPosts(): int
+    {
+        return $this->posts()->where('status', PostStatus::Published)->update(['status' => PostStatus::Archived]);
     }
 
     protected static function booted(): void

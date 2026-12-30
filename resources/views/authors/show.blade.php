@@ -28,7 +28,16 @@
             </div>
 
             <div class="card">
-                <div class="card-header">Posts ({{ $author->posts->count() }})</div>
+                <div class="card-header flex items-center justify-between">
+                    <span>Posts ({{ $author->posts->count() }})</span>
+                    {{-- one UPDATE of the query builder, audited by the "direct_queries" option of Post --}}
+                    @if ($author->posts->contains->isPublished())
+                        <form method="POST" action="{{ route('authors.archive-posts', $author) }}" data-confirm="Archive the published posts of {{ $author->name }}?" class="inline-form">
+                            @csrf
+                            <button type="submit" class="btn btn-secondary btn-xs">Archive the published posts</button>
+                        </form>
+                    @endif
+                </div>
                 @if ($author->posts->isEmpty())
                     <div class="card-body text-muted text-sm">No posts yet.</div>
                 @else
