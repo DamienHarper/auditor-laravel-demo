@@ -25,6 +25,13 @@
                             </div>
                         </div>
                         <div class="flex gap-2">
+                            {{-- two actions attributed to the agent, for the signed-in user (App\Assistant\EditorialAssistant) --}}
+                            @if (auth()->check() && $post->status === App\Enums\PostStatus::Draft)
+                                <form method="POST" action="{{ route('posts.assistant', $post) }}" class="inline-form">
+                                    @csrf
+                                    <button type="submit" class="btn btn-secondary btn-sm" title="A script stands in for the AI agent: it writes the summary and publishes the post">Ask the assistant to publish</button>
+                                </form>
+                            @endif
                             <a href="{{ route('posts.edit', $post) }}" class="btn btn-secondary btn-sm">Edit</a>
                             <form method="POST" action="{{ route('posts.destroy', $post) }}" data-confirm="Delete post?" class="inline-form">
                                 @csrf

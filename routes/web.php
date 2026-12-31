@@ -17,6 +17,8 @@ Route::resource('posts', PostController::class);
 Route::resource('authors', AuthorController::class);
 Route::resource('tags', TagController::class)->except('show');
 Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store');
+Route::post('posts/{post}/assistant', [PostController::class, 'assistant'])->middleware('auth')->name('posts.assistant');
+Route::post('authors/{author}/archive-posts', [AuthorController::class, 'archivePosts'])->name('authors.archive-posts');
 Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
 Route::middleware('guest')->group(function (): void {

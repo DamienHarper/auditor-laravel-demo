@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AuthorRequest;
 use App\Models\Author;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthorController extends Controller
@@ -45,6 +46,13 @@ class AuthorController extends Controller
         $author->update($request->validated());
 
         return to_route('authors.show', $author)->with('success', 'Author updated.');
+    }
+
+    public function archivePosts(Author $author): RedirectResponse
+    {
+        $count = $author->archivePublishedPosts();
+
+        return to_route('authors.show', $author)->with('success', $count === 0 ? 'No published post to archive.' : $count.' '.Str::plural('post', $count).' archived.');
     }
 
     public function destroy(Author $author): RedirectResponse

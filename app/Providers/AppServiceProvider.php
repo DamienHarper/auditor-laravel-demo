@@ -34,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         // The technical details of the audit entries (transaction, blame, raw diffs): administrators only.
         Gate::define('viewAuditDetails', fn (User $user): bool => $user->isAdmin());
 
+        // Who may revert an action from its page in the viewer (viewer.revert_ability): administrators only.
+        Gate::define('revertAudit', fn (User $user): bool => $user->isAdmin());
+
         // Who may read the audit trail through the MCP server (auditor.mcp.http.required_ability): the administrators
         // and the editors, as ROLE_EDITOR in auditor-bundle-demo; a viewer gets a 403.
         Gate::define('readAuditWithMcp', fn (User $user): bool => in_array($user->role, [UserRole::Admin, UserRole::Editor], true));

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Assistant\EditorialAssistant;
 use App\Enums\PostStatus;
 use App\Enums\UserRole;
 use App\Models\Author;
@@ -14,6 +15,7 @@ use DH\Auditor\Blame\BlameContext;
 use DH\Auditor\Blame\BlameContextStack;
 use DH\Auditor\Provider\Eloquent\Configuration;
 use DH\Auditor\Provider\Eloquent\EloquentProvider;
+use DH\Auditor\User\User as AuditUser;
 use DH\AuditorLaravel\AuditorServiceProvider;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /**
- * Loads the demo data in 16 lots. Each lot runs in its own database transaction, so it gets its own transaction id
+ * Loads the demo data in 19 lots. Each lot runs in its own database transaction, so it gets its own transaction id
  * (one action) in the audit trail. The changes are blamed on the Artisan command that runs it, with the "console"
  * blame context: "migrate:fresh" for "php artisan migrate:fresh --seed" (db:seed then runs inside it), "db:seed" alone.
  *
@@ -31,6 +33,9 @@ use RuntimeException;
  */
 class DatabaseSeeder extends Seeder
 {
+    /** Run of the assistant in the demo data: "php artisan audit:revert --agent-run=…" reverts its two actions. */
+    public const string ASSISTANT_RUN = '0197c1f0-6f0e-7b1c-9a52-3f1f7f0f4a11';
+
     private const array TAGS = [
         'php' => '#8b5cf6',
         'laravel' => '#3b82f6',
@@ -71,6 +76,7 @@ class DatabaseSeeder extends Seeder
         private readonly Auditor $auditor,
         private readonly BlameContextStack $blameContextStack,
         private readonly EloquentProvider $provider,
+        private readonly EditorialAssistant $assistant,
     ) {}
 
     /**
@@ -190,6 +196,15 @@ class DatabaseSeeder extends Seeder
             $posts->slice(0, 5)->each(fn (Post $post) => $post->update(['status' => PostStatus::Archived]));
             $tags->first()->update(['color' => '#9333ea']);
         });
+
+        // LOTS 16-17: the editorial assistant (an agent) finishes posts 40-44 for the editor: one action per tool call,
+        // both of the same run: 5 updates each.
+        $editor = User::query()->where('email', 'editor@blog.com')->sole();
+        $this->assistant->finish($posts->slice(40, 5), self::ASSISTANT_RUN, new AuditUser((string) $editor->id, $editor->email));
+
+        // LOT 18: the published posts of an author archived by one UPDATE of the query builder, without model events
+        // ('direct_queries' => 'audit' on Post): 3 updates.
+        $authors[5]->archivePublishedPosts();
 
         $this->seal();
     }
