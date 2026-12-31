@@ -69,7 +69,7 @@ class PostController extends Controller
 
         $assistant->finish(collect([$post]));
 
-        return to_route('posts.show', $post)->with('success', 'The assistant finished the post: its history shows what it changed.');
+        return to_route('posts.show', $post)->with('success', 'The scripted assistant finished the post: its history shows what it changed.');
     }
 
     public function destroy(Post $post): RedirectResponse

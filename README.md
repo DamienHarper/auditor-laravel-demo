@@ -86,17 +86,20 @@ model event and would leave the audit trail incomplete.
 | **Read access**: `roles.view` (gate `viewAudit`) on every model in `config/auditor.php`, `ViewerHelpers::isViewable()` in the views; gate `viewAuditDetails` for the technical details | The post and author pages are public; their history and last changes are shown to signed-in users only, the details to the admin |
 | **Access log**: `viewer.access_log`, channel `auditor` of `config/logging.php`, also on `/history` (`LogViewerAccess`) | Who read or exported the audit trail, in `storage/logs/auditor-*.log` |
 | **Testing**: the `InteractsWithAudits` trait (`assertAuditCount()`, `assertAuditFieldChanged()`, `getAuditEntries()`) with `RefreshDatabase` | `tests/Feature` |
-| **AI agents** (auditor 5.4): `BlameContext::agent()` in `App\Assistant\EditorialAssistant`, a scripted assistant that calls no model | "Ask the assistant to publish" on a draft post, `/history?origin=agent`; see [AI agents and reverts](#ai-agents-and-reverts) |
+| **AI agents** (auditor 5.4): `BlameContext::agent()` in `App\Assistant\EditorialAssistant`, a fake agent: a script that calls no AI model | "Ask the assistant to publish" on a draft post, `/history?origin=agent`; see [AI agents and reverts](#ai-agents-and-reverts) |
 | **Revert of an action** (auditor-laravel 1.4): `viewer.revert_ability` (gate `revertAudit`) | "Revert…" on `/audit/transaction/{id}`, as the admin; `audit:revert` |
 | **Direct queries** (auditor-laravel 1.4): `'direct_queries' => 'audit'` on `Post`; `Author::archivePublishedPosts()` is one `UPDATE` of the query builder, which fires no model event | "Archive the published posts" on `/authors/{id}`: one entry per post, with the `SQL` badge |
 | **Diagnostic** (auditor-laravel 1.4): `audit:doctor`, and the "Auditor" tab of Laravel Debugbar | `php artisan audit:doctor User` tells why `User` is not audited; the tab lists the writes of a request and why some are not audited |
 
 ## AI agents and reverts
 
-`App\Assistant\EditorialAssistant` stands in for an AI agent: it is a script, so the demo needs no API key. It finishes
-draft posts with two tools, `write_summaries` and `publish_posts`. Each tool call is one action of the audit trail,
-attributed to the agent on behalf of the signed-in user, and both carry the same run identifier. An application that
-uses Laravel AI needs no such code: auditor-laravel opens the same context around the tools of its agents.
+> **The assistant of this demo is fake.** `App\Assistant\EditorialAssistant` is a plain PHP script: it calls no AI model
+> and needs no API key. The summary it writes is the beginning of the post. Only the way its changes are recorded is
+> real, and it is what an actual agent leaves in the audit trail.
+
+It finishes draft posts with two tools, `write_summaries` and `publish_posts`. Each tool call is one action of the audit
+trail, attributed to the agent on behalf of the signed-in user, and both carry the same run identifier. An application
+that uses Laravel AI needs no such code: auditor-laravel opens the same context around the tools of its agents.
 
 As the admin, open one of these actions in the viewer and press "Revert…": the page shows what would be put back, and
 writes nothing until you confirm. The demo data holds a run on five posts, which one command reverts as a whole:
@@ -211,7 +214,7 @@ the audit trail:
 | **13** | Title revisions | `update ×15` |
 | **14** | Tags removed, comments deleted | `dissociate`, `remove` |
 | **15** | 5 posts archived, a tag colour changed | `update ×6` |
-| **16–17** | 5 drafts summarized, then published, by the editorial assistant for the editor | `update ×5` each, `via: agent` |
+| **16–17** | 5 drafts summarized, then published, by the editorial assistant (a script) for the editor | `update ×5` each, `via: agent` |
 | **18** | The published posts of an author archived by one `UPDATE` of the query builder | `update ×3`, marked direct |
 
 The changes are blamed on the Artisan command that runs the seeder (`migrate:fresh`, and `audit:snapshot` for the

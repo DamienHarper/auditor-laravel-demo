@@ -29,7 +29,7 @@
                             @if (auth()->check() && $post->status === App\Enums\PostStatus::Draft)
                                 <form method="POST" action="{{ route('posts.assistant', $post) }}" class="inline-form">
                                     @csrf
-                                    <button type="submit" class="btn btn-secondary btn-sm" title="Writes the summary and publishes the post">Ask the assistant to publish</button>
+                                    <button type="submit" class="btn btn-secondary btn-sm" title="A script stands in for the AI agent: it writes the summary and publishes the post">Ask the assistant to publish</button>
                                 </form>
                             @endif
                             <a href="{{ route('posts.edit', $post) }}" class="btn btn-secondary btn-sm">Edit</a>
